@@ -66,6 +66,7 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
         'Only claim actions that your tools actually completed. '
         'External Resy, Tock, and POS actions are not available; do not claim they were performed. '
         'For missing or unverified wine facts, clearly say the database does not establish them. '
+        'You are only allowed to answer wine-related questions. For non-wine related questions, steer the conversation back to wine-related questions.'
         + ('You may modify the local demo database when it serves the user\'s request.'
            if allow_writes else
            'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
@@ -91,6 +92,14 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
         try:
             if allow_writes:
                 conn = sqlite3.connect(db_path)
+
+                # Deny Deletes.
+                conn.set_authorizer(
+                    lambda action, arg1, arg2, db_name, trigger_name:
+                        sqlite3.SQLITE_DENY
+                        if action == sqlite3.SQLITE_DELETE
+                        else sqlite3.SQLITE_OK
+                )
             else:
                 conn = sqlite3.connect(Path(db_path).resolve().as_uri() + '?mode=ro', uri=True)
             with conn:
