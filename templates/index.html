@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fogarty | Tasting Room Assistant</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">F</div><div><strong>FOGARTY</strong><small>TASTING ROOM</small></div></div>
+    <div class="side-heading">WORKSPACE</div>
+    <div class="nav-active">✦ &nbsp; AI Assistant</div>
+    <div class="side-heading examples-title">TRY A QUESTION</div>
+    <div class="examples">
+      {% for example in examples %}
+      <button class="example" type="button" data-query="{{ example }}">{{ example }}</button>
+      {% endfor %}
+    </div>
+    <div class="side-bottom"><span class="status-dot"></span> Connected to local SQLite <small>Demo environment · database writes enabled</small></div>
+  </aside>
+  <main class="main">
+    <header><div><span class="eyebrow">WINERY OPERATIONS</span><h1>Tasting Room Assistant</h1></div><button id="clear" class="clear" type="button">↻ &nbsp; New chat</button></header>
+    <section class="conversation" id="conversation" aria-live="polite">
+      <div class="welcome" id="welcome"><div class="welcome-icon">✦</div><h2>How can I help today?</h2><p>Ask about reservations, club members, guest history, wine inventory, or winemaking. I’ll look up the information in your winery database.</p></div>
+    </section>
+    <div class="composer-wrap"><form id="chat-form" class="composer"><textarea id="message" rows="1" placeholder="Ask a question about your tasting room…" aria-label="Message" required></textarea><button id="send" type="submit" aria-label="Send message">➤</button></form><p class="hint">Press Enter to send · Shift + Enter for a new line · Database changes are enabled</p></div>
+  </main>
+</div>
+<script>
+const form = document.getElementById('chat-form');
+const input = document.getElementById('message');
+const conversation = document.getElementById('conversation');
+const welcome = document.getElementById('welcome');
+const send = document.getElementById('send');
+let busy = false;
+function addMessage(role, content, pending=false) {
+  if (welcome) welcome.style.display = 'none';
+  const wrapper = document.createElement('div'); wrapper.className = 'message ' + role;
+  const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = role === 'user' ? 'YOU' : '✦';
+  const body = document.createElement('div'); body.className = 'bubble'; body.textContent = content;
+  if (pending) body.classList.add('pending');
+  wrapper.append(avatar, body); conversation.appendChild(wrapper);
+  conversation.scrollTop = conversation.scrollHeight;
+  return body;
+}
+function addTrace(reply, trace) {
+  if (!Array.isArray(trace) || !trace.length) return;
+  const details = document.createElement('details');
+  details.className = 'sql-trace';
+  const summary = document.createElement('summary');
+  const sqlCount = trace.filter(step => step.tool === 'execute_sql').length;
+  summary.textContent = `View SQL & results (${sqlCount} SQL ${sqlCount === 1 ? 'query' : 'queries'}, ${trace.length} tool calls)`;
+  details.appendChild(summary);
+  trace.forEach((step, index) => {
+    const section = document.createElement('div');
+    section.className = 'trace-step';
+    const heading = document.createElement('div');
+    heading.className = 'trace-heading';
+    heading.textContent = `${index + 1}. ${step.tool === 'execute_sql' ? 'SQL execution' : 'Schema inspection'}`;
+    section.appendChild(heading);
+    if (step.sql) {
+      const label = document.createElement('div');
+      label.className = 'trace-label';
+      label.textContent = 'SQL';
+      const sql = document.createElement('pre');
+      sql.textContent = step.sql;
+      section.append(label, sql);
+    }
+    const resultLabel = document.createElement('div');
+    resultLabel.className = 'trace-label';
+    resultLabel.textContent = 'Result';
+    const result = document.createElement('pre');
+    result.textContent = JSON.stringify(step.result ?? null, null, 2);
+    section.append(resultLabel, result);
+    details.appendChild(section);
+  });
+  reply.parentElement.appendChild(details);
+}
+async function submitMessage(message) {
+  if (busy || !message.trim()) return;
+  busy = true; send.disabled = true; input.disabled = true;
+  addMessage('user', message.trim());
+  const reply = addMessage('assistant', 'Thinking and querying the database…', true);
+  try {
+    const response = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:message.trim()})});
+    const data = await response.json();
+    reply.textContent = response.ok ? (data.answer || 'No answer returned.') : (data.error || 'Request failed.');
+    if (response.ok) addTrace(reply, data.trace);
+  } catch (error) { reply.textContent = 'Could not connect to the server: ' + error.message; }
+  finally { reply.classList.remove('pending'); busy = false; send.disabled = false; input.disabled = false; input.focus(); conversation.scrollTop = conversation.scrollHeight; }
+}
+form.addEventListener('submit', e => { e.preventDefault(); const value = input.value; input.value = ''; submitMessage(value); });
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+document.querySelectorAll('.example').forEach(btn => btn.addEventListener('click', () => { input.value = btn.dataset.query; input.focus(); }));
+document.getElementById('clear').addEventListener('click', () => { conversation.replaceChildren(); welcome.style.display = ''; conversation.appendChild(welcome); input.focus(); });
+</script>
+</body></html>
