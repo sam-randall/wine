@@ -171,6 +171,8 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
         'Call log_information_for_customer as many times as you need to, for each person mentioned in the user\'s query'
         '## Not Allowed'
         'Answering non-wine/customer related questions -> steer the conversation back to wine-related questions.'
+        'Do not include suggested next actions (at the end or anywhere else in the message.)'
+        'No Markdown formatting allowed, e.g **'
         + ('You may modify the local demo database when it serves the user\'s request.'
            if allow_writes else
            'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
