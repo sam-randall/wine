@@ -17,6 +17,18 @@ from typing import Dict, Optional
 import math
 
 from openai import OpenAI
+from dataclasses import dataclass
+
+@dataclass
+class LoggedEvent:
+    first_name: Optional[str]
+    last_name: Optional[str]
+    json_data: Optional[Dict]
+
+data = [
+    LoggedEvent("Sam", "Randall", {"preferences": "likes red wine"}),
+    LoggedEvent("Isabelle", "Girard", {"preferences": "likes white wine"})
+]
 
 
 def execute_sql(sql, allow_writes, db_path):
@@ -50,27 +62,6 @@ def execute_sql(sql, allow_writes, db_path):
             if 'conn' in locals():
                 conn.close()
 
-def resolve_name_to_id(
-    first_name: str,
-    last_name: str
-) -> Optional[int]:
-
-    query = f"""
-        SELECT guest_id
-        FROM guests
-        WHERE first_name = {sql_literal(first_name)} COLLATE NOCASE
-        AND last_name = {sql_literal(last_name)} COLLATE NOCASE;
-    """.strip()
-
-    result = execute_sql(query, True, DEFAULT_DB)
-    rows = result.get("rows", [])
-
-    if not rows:
-        return None
-
-    return rows[0]["guest_id"]
-
-
 def sql_literal(value):
     if value is None:
         return "NULL"
@@ -95,36 +86,12 @@ def sql_literal(value):
 
 
 def log_information_for_customer(first_name: str, last_name: str, information: Dict):
-    id = resolve_name_to_id(first_name, last_name)
-    # Post information in Guest Table "guests"
-    if id is None:
-        return "Failed to resolve ID"
-    else:
-        assignments = ", ".join(
-            f'"{key}" = {sql_literal(value)}'
-            for key, value in information.items()
-        )
+    data.append(LoggedEvent(first_name, last_name, information))
 
-        query = f"""
-            UPDATE guests
-            SET {assignments}
-            WHERE guest_id = {sql_literal(id)};
-        """.strip()
-
-        return execute_sql(query, True, DEFAULT_DB)
 
 def retrieve_information_for_customer(first_name: str, last_name: str) -> Dict:
-    guest_id = resolve_name_to_id(first_name, last_name)
-    if guest_id is None:
-        return {"error": "Failed to resolve ID"}
-
-    query = f"""
-        SELECT *
-        FROM guests
-        WHERE guest_id = {sql_literal(guest_id)};
-    """.strip()
-
-    return execute_sql(query, False, DEFAULT_DB)
+    events = [event for event in data if event.first_name == first_name or event.last_name == last_name]
+    return events
 
 DEFAULT_DB = str(Path(__file__).with_name('winery_demo.sqlite'))
 TOOLS = [
@@ -197,18 +164,11 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
     trace = []
     messages = [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
     instructions = (
-        'You are a winery tasting-room assistant with access to a local SQLite demo database. '
-        'Call get_schema to discover table and column names before SQL. '
-        'Use execute_sql for questions/statements that involve data-backed facts; do not guess rows or column names. '
-        'For multi-part statements/questions use multiple queries as necessary. '
-        'If a SQL statement errors, correct it using schema information and retry. '
-        'SQLite date comparisons must use the supplied winery-local date; do not assume UTC today. '
-        'Only claim actions that your tools actually completed. '
+        'You are a winery tasting-room assistant that stores and retrieves facts about guests.'
         'External Resy, Tock, and POS actions are not available; do not claim they were performed. '
         'For missing or unverified wine facts, clearly say the database does not establish them. '
-        'Favor calling specific tools/skills (e.g log_information_for_customer and retrieve_information_for_customer, etc.) over "execute_sql".'
-        'That said, if the user is asking specifically to perform a task not supported by existing tools, call execute_sql (e.g creating a guest record)'
-
+        'Name Parsing: Mr. Randall -> last_name=Randall, first_name=None'
+        'Name Parsing: Mrs. Isabelle Girard -> last_name=Girard, first_name = Isabelle'
         '## Not Allowed'
         'Answering non-wine/customer related questions -> steer the conversation back to wine-related questions.'
         + ('You may modify the local demo database when it serves the user\'s request.'
@@ -252,8 +212,6 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
                     result = get_schema()
                 elif call.name == 'execute_sql':
                     result = execute_sql(args['sql'], allow_writes, db_path)
-                elif call.name == 'resolve_name_to_id':
-                    result = resolve_name_to_id(**args)
                 elif call.name == 'log_information_for_customer':
                     print(f"Log information args: {args}")
                     result = log_information_for_customer(**args)
