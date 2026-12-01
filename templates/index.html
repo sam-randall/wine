@@ -24,7 +24,7 @@
     <section class="conversation" id="conversation" aria-live="polite">
       <div class="welcome" id="welcome"><div class="welcome-icon">✦</div><h2>How can I help today?</h2><p>Ask about reservations, club members, guest history, wine inventory, or winemaking. I’ll look up the information in your winery database.</p></div>
     </section>
-    <div class="composer-wrap"><form id="chat-form" class="composer"><textarea id="message" rows="1" placeholder="Ask a question about your tasting room…" aria-label="Message" required></textarea><button id="send" type="submit" aria-label="Send message">➤</button></form><p class="hint">Press Enter to send · Shift + Enter for a new line · Database changes are enabled</p></div>
+    <div class="composer-wrap"><form id="chat-form" class="composer"><textarea id="message" rows="1" placeholder="Ask a question about your tasting room…" aria-label="Message" required></textarea><button id="mic" type="button" aria-label="Start voice input" aria-pressed="false" title="On-device voice input" style="flex-shrink:0;cursor:pointer">🎙</button><button id="send" type="submit" aria-label="Send message">➤</button></form><p class="hint" id="voice-hint" role="status">Press Enter to send · Shift + Enter for a new line · Database changes are enabled</p></div>
   </main>
 </div>
 <script>
@@ -79,7 +79,7 @@ function addTrace(reply, trace) {
 }
 async function submitMessage(message) {
   if (busy || !message.trim()) return;
-  busy = true; send.disabled = true; input.disabled = true;
+  busy = true; send.disabled = true; input.disabled = true; mic.disabled = true;
   addMessage('user', message.trim());
   const reply = addMessage('assistant', 'Thinking and querying the database…', true);
   try {
@@ -88,11 +88,145 @@ async function submitMessage(message) {
     reply.textContent = response.ok ? (data.answer || 'No answer returned.') : (data.error || 'Request failed.');
     if (response.ok) addTrace(reply, data.trace);
   } catch (error) { reply.textContent = 'Could not connect to the server: ' + error.message; }
-  finally { reply.classList.remove('pending'); busy = false; send.disabled = false; input.disabled = false; input.focus(); conversation.scrollTop = conversation.scrollHeight; }
+  finally { reply.classList.remove('pending'); busy = false; send.disabled = false; input.disabled = false; mic.disabled = !localSupported; input.focus(); conversation.scrollTop = conversation.scrollHeight; }
 }
-form.addEventListener('submit', e => { e.preventDefault(); const value = input.value; input.value = ''; submitMessage(value); });
+form.addEventListener('submit', e => { e.preventDefault(); if (busy || voiceActive) return; const value = input.value; input.value = ''; submitMessage(value); });
 input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
-document.querySelectorAll('.example').forEach(btn => btn.addEventListener('click', () => { input.value = btn.dataset.query; input.focus(); }));
-document.getElementById('clear').addEventListener('click', () => { conversation.replaceChildren(); welcome.style.display = ''; conversation.appendChild(welcome); input.focus(); });
+document.querySelectorAll('.example').forEach(btn => btn.addEventListener('click', () => { if (voiceActive) cancelVoice(); input.value = btn.dataset.query; input.focus(); }));
+document.getElementById('clear').addEventListener('click', () => { cancelVoice(); conversation.replaceChildren(); welcome.style.display = ''; conversation.appendChild(welcome); input.focus(); });
+
+// Local-only speech recognition. Never use the remote recognition service.
+const mic = document.getElementById('mic');
+const hint = document.getElementById('voice-hint');
+const defaultHint = hint.textContent;
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+const localSupported = !!(window.isSecureContext && Speech &&
+  'processLocally' in Speech.prototype && typeof Speech.available === 'function');
+const language = 'en-US';
+let voiceActive = false;
+let recognition = null;
+let generation = 0;
+let stopRequested = false;
+function resetVoice() {
+  voiceActive = false;
+  recognition = null;
+  mic.textContent = '🎙';
+  mic.setAttribute('aria-pressed', 'false');
+  mic.setAttribute('aria-label', 'Start voice input');
+  mic.disabled = busy || !localSupported;
+  send.disabled = busy;
+  input.readOnly = false;
+}
+function cancelVoice() {
+  if (!voiceActive) return;
+  generation++;
+  const current = recognition;
+  resetVoice();
+  if (current) { try { current.abort(); } catch (_) {} }
+  hint.textContent = defaultHint;
+}
+if (!localSupported) {
+  mic.disabled = true;
+  mic.title = 'On-device speech recognition is unavailable in this browser or context';
+}
+mic.addEventListener('click', async () => {
+  if (busy || !localSupported) return;
+  if (voiceActive) {
+    if (recognition) {
+      stopRequested = true;
+      try { recognition.stop(); } catch (_) { cancelVoice(); }
+    } else { cancelVoice(); }
+    return;
+  }
+  const session = ++generation;
+  stopRequested = false;
+  const draft = input.value;
+  voiceActive = true;
+  input.readOnly = true;
+  send.disabled = true;
+  mic.textContent = '■';
+  mic.setAttribute('aria-pressed', 'true');
+  mic.setAttribute('aria-label', 'Stop voice input');
+  hint.textContent = 'Preparing on-device speech recognition…';
+  try {
+    const options = { langs: [language], processLocally: true };
+    let status = await Speech.available(options);
+    if (session !== generation) return;
+    if (status === 'downloadable' || status === 'downloading') {
+      hint.textContent = 'Installing local speech language pack…';
+      if (typeof Speech.install !== 'function' || !(await Speech.install(options))) {
+        throw new Error('Could not install the local language pack.');
+      }
+      if (session !== generation) return;
+      status = await Speech.available(options);
+    }
+    if (session !== generation) return;
+    if (status !== 'available') throw new Error('Local speech recognition is unavailable.');
+    let accumulated = draft.trim();
+    const combine = text => [accumulated, text.trim()].filter(Boolean).join(' ');
+    function finish() {
+      resetVoice();
+      hint.textContent = 'Transcription ready. Edit the text or click Send.';
+    }
+    function startListening() {
+      if (session !== generation) return;
+      if (stopRequested) { finish(); return; }
+      const rec = new Speech();
+      rec.processLocally = true;
+      rec.lang = language;
+      rec.continuous = true;
+      rec.interimResults = true;
+      recognition = rec;
+      let finalText = '', interimText = '';
+      let fatalError = null;
+      rec.onstart = () => {
+        if (session !== generation) return;
+        hint.textContent = 'Listening on device… Click stop when finished.';
+        if (stopRequested) rec.stop();
+      };
+      rec.onresult = event => {
+        if (session !== generation) return;
+        const finals = [], interims = [];
+        for (let i = 0; i < event.results.length; i++) {
+          const result = event.results[i];
+          (result.isFinal ? finals : interims).push(result[0].transcript);
+        }
+        finalText = finals.join(' ').trim();
+        interimText = interims.join(' ').trim();
+        input.value = combine([finalText, interimText].filter(Boolean).join(' '));
+      };
+      rec.onerror = event => {
+        if (session !== generation) return;
+        if (event.error !== 'no-speech' && !(stopRequested && event.error === 'aborted')) {
+          fatalError = event.error;
+        }
+      };
+      rec.onend = () => {
+        if (session !== generation) return;
+        recognition = null;
+        accumulated = combine([finalText, interimText].filter(Boolean).join(' '));
+        input.value = accumulated;
+        if (fatalError) {
+          resetVoice();
+          hint.textContent = 'Voice input failed: ' + fatalError + '. No message sent.';
+        } else if (stopRequested) {
+          finish();
+        } else {
+          hint.textContent = 'Listening on device… Reconnecting microphone.';
+          setTimeout(startListening, 150);
+        }
+      };
+      try { rec.start(); } catch (error) {
+        resetVoice();
+        hint.textContent = 'Could not start voice input: ' + error.message;
+      }
+    }
+    startListening();
+  } catch (error) {
+    if (session !== generation) return;
+    resetVoice();
+    hint.textContent = error.message + ' No audio sent.';
+  }
+});
 </script>
 </body></html>
