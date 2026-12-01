@@ -30,7 +30,6 @@ data = [
     LoggedEvent("Isabelle", "Girard", {"preferences": "likes white wine"})
 ]
 
-
 def execute_sql(sql, allow_writes, db_path):
         # Read-only mode is enforced by SQLite, not just by prompting the model.
         try:
@@ -169,6 +168,7 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
         'For missing or unverified wine facts, clearly say the database does not establish them. '
         'Name Parsing: Mr. Randall -> last_name=Randall, first_name=None'
         'Name Parsing: Mrs. Isabelle Girard -> last_name=Girard, first_name = Isabelle'
+        'Call log_information_for_customer as many times as you need to, for each person mentioned in the user\'s query'
         '## Not Allowed'
         'Answering non-wine/customer related questions -> steer the conversation back to wine-related questions.'
         + ('You may modify the local demo database when it serves the user\'s request.'
