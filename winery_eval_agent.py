@@ -13,81 +13,13 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from typing import Dict, Optional
+import math
 
 from openai import OpenAI
 
-DEFAULT_DB = str(Path(__file__).with_name('winery_demo.sqlite'))
-TOOLS = [
-    {
-        'type': 'function', 'name': 'get_schema',
-        'description': 'Inspect all SQLite tables, their columns, and foreign keys.',
-        'parameters': {'type': 'object', 'properties': {}, 'required': [], 'additionalProperties': False},
-        'strict': True,
-    },
-    {
-        'type': 'function', 'name': 'execute_sql',
-        'description': 'Execute one SQLite statement; returns rows or affected row count, or an error.',
-        'parameters': {
-            'type': 'object',
-            'properties': {'sql': {'type': 'string', 'description': 'One SQLite statement'}},
-            'required': ['sql'], 'additionalProperties': False,
-        },
-        'strict': True,
-    },
-]
 
-
-def answer_query(question: str, *, db_path: str = DEFAULT_DB,
-                 model: str = 'gpt-5.1', allow_writes: bool = False,
-                 today: str | None = None, max_steps: int = 12) -> dict:
-    """Run one question end-to-end and return answer, SQL trace, and errors.
-
-    `today` is a YYYY-MM-DD winery-local date; set explicitly for stable evaluations.
-    By default the database is read-only. Set allow_writes=True for mutation tests,
-    preferably against a separate temporary copy of the sample DB.
-    """
-    if not isinstance(question, str) or not question.strip():
-        raise ValueError('question must be a nonempty string')
-    if not Path(db_path).is_file():
-        raise FileNotFoundError(db_path)
-    today = today or datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
-    datetime.strptime(today, '%Y-%m-%d')
-    client = OpenAI()
-    trace = []
-    messages = [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
-    instructions = (
-        'You are a winery tasting-room assistant with access to a local SQLite demo database. '
-        'Call get_schema to discover table and column names before SQL. '
-        'Use execute_sql for questions/statements that involve data-backed facts; do not guess rows or column names. '
-        'For multi-part statements/questions use multiple queries as necessary. '
-        'If a SQL statement errors, correct it using schema information and retry. '
-        'SQLite date comparisons must use the supplied winery-local date; do not assume UTC today. '
-        'Guest names can be ambiguous; avoid modifying the wrong guest. '
-        'Only claim actions that your tools actually completed. '
-        'External Resy, Tock, and POS actions are not available; do not claim they were performed. '
-        'For missing or unverified wine facts, clearly say the database does not establish them. '
-        'You are only allowed to answer wine-related questions. For non-wine related questions, steer the conversation back to wine-related questions.'
-        + ('You may modify the local demo database when it serves the user\'s request.'
-           if allow_writes else
-           'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
-    )
-
-    def get_schema():
-        with sqlite3.connect(db_path) as conn:
-            names = [r[0] for r in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
-            output = {}
-            for name in names:
-                quoted = '"' + name.replace('"', '""') + '"'
-                output[name] = {
-                    'columns': [{'name': r[1], 'type': r[2], 'primary_key': bool(r[5])}
-                                for r in conn.execute(f'PRAGMA table_info({quoted})')],
-                    'foreign_keys': [{'from': r[3], 'table': r[2], 'to': r[4]}
-                                     for r in conn.execute(f'PRAGMA foreign_key_list({quoted})')],
-                }
-        return output
-
-    def execute_sql(sql):
+def execute_sql(sql, allow_writes, db_path):
         # Read-only mode is enforced by SQLite, not just by prompting the model.
         try:
             if allow_writes:
@@ -118,6 +50,187 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
             if 'conn' in locals():
                 conn.close()
 
+def resolve_name_to_id(
+    first_name: str,
+    last_name: str
+) -> Optional[int]:
+
+    query = f"""
+        SELECT guest_id
+        FROM guests
+        WHERE first_name = {sql_literal(first_name)} COLLATE NOCASE
+        AND last_name = {sql_literal(last_name)} COLLATE NOCASE;
+    """.strip()
+
+    result = execute_sql(query, True, DEFAULT_DB)
+    rows = result.get("rows", [])
+
+    if not rows:
+        return None
+
+    return rows[0]["guest_id"]
+
+
+def sql_literal(value):
+    if value is None:
+        return "NULL"
+
+    if isinstance(value, bool):
+        return "1" if value else "0"
+
+    if isinstance(value, (int, float)):
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("Non-finite numeric value")
+        return str(value)
+
+    if isinstance(value, (dict, list)):
+        value = json.dumps(value)
+
+    if isinstance(value, str):
+        if "\x00" in value:
+            raise ValueError("Null character in SQL string")
+        return "'" + value.replace("'", "''") + "'"
+
+    raise TypeError("Unsupported SQL value type")
+
+
+def log_information_for_customer(first_name: str, last_name: str, information: Dict):
+    id = resolve_name_to_id(first_name, last_name)
+    # Post information in Guest Table "guests"
+    if id is None:
+        return "Failed to resolve ID"
+    else:
+        assignments = ", ".join(
+            f'"{key}" = {sql_literal(value)}'
+            for key, value in information.items()
+        )
+
+        query = f"""
+            UPDATE guests
+            SET {assignments}
+            WHERE guest_id = {sql_literal(id)};
+        """.strip()
+
+        return execute_sql(query, True, DEFAULT_DB)
+
+def retrieve_information_for_customer(first_name: str, last_name: str) -> Dict:
+    guest_id = resolve_name_to_id(first_name, last_name)
+    if guest_id is None:
+        return {"error": "Failed to resolve ID"}
+
+    query = f"""
+        SELECT *
+        FROM guests
+        WHERE guest_id = {sql_literal(guest_id)};
+    """.strip()
+
+    return execute_sql(query, False, DEFAULT_DB)
+
+DEFAULT_DB = str(Path(__file__).with_name('winery_demo.sqlite'))
+TOOLS = [
+    {
+        'type': 'function', 'name': 'get_schema',
+        'description': 'Inspect all SQLite tables, their columns, and foreign keys.',
+        'parameters': {'type': 'object', 'properties': {}, 'required': [], 'additionalProperties': False},
+        'strict': True,
+    },
+    {
+        'type': 'function', 'name': 'execute_sql',
+        'description': 'Execute one SQLite statement; returns rows or affected row count, or an error.',
+        'parameters': {
+            'type': 'object',
+            'properties': {'sql': {'type': 'string', 'description': 'One SQLite statement'}},
+            'required': ['sql'], 'additionalProperties': False,
+        },
+        'strict': True,
+    }, {
+            'type': 'function', 'name': 'log_information_for_customer',
+            'description': 'Log information for the customer.',
+            'parameters': {
+                'type': 'object',
+                'properties': {
+                    'first_name': {'type': 'string', 'description': 'First Name of Customer'}, 
+                    'last_name': {'type': 'string', 'description': 'Last Name of Customer (after the honorific -- e.g Mr. Mrs., Dr.)'},
+                    'information': {
+                        'type': 'object',
+                        'description': 'Dictionary of customer information to log',
+                        'additionalProperties': True
+                    }
+                },
+                'additionalProperties': False,
+                'required': ["first_name", "last_name", "information"]
+            },
+            'strict': False,
+    }, {
+        'type': 'function', 'name': 'retrieve_information_for_customer',
+        'description': 'Retrieve information for the customer.',
+        'parameters': {
+            'type': 'object',
+            'properties': {
+                'first_name': {'type': 'string', 'description': 'First Name of Customer'}, 
+                'last_name': {'type': 'string', 'description': 'Last Name of Customer (after the honorific -- e.g Mr. Mrs., Dr.)'},
+            },
+            'additionalProperties': False,
+            'required': ["first_name", "last_name"]
+        },
+        'strict': True,
+    }
+]
+
+
+def answer_query(question: str, *, db_path: str = DEFAULT_DB,
+                 model: str = 'gpt-5.1', allow_writes: bool = False,
+                 today: str | None = None, max_steps: int = 12) -> dict:
+    """Run one question end-to-end and return answer, SQL trace, and errors.
+
+    `today` is a YYYY-MM-DD winery-local date; set explicitly for stable evaluations.
+    By default the database is read-only. Set allow_writes=True for mutation tests,
+    preferably against a separate temporary copy of the sample DB.
+    """
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError('question must be a nonempty string')
+    if not Path(db_path).is_file():
+        raise FileNotFoundError(db_path)
+    today = today or datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
+    datetime.strptime(today, '%Y-%m-%d')
+    client = OpenAI()
+    trace = []
+    messages = [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
+    instructions = (
+        'You are a winery tasting-room assistant with access to a local SQLite demo database. '
+        'Call get_schema to discover table and column names before SQL. '
+        'Use execute_sql for questions/statements that involve data-backed facts; do not guess rows or column names. '
+        'For multi-part statements/questions use multiple queries as necessary. '
+        'If a SQL statement errors, correct it using schema information and retry. '
+        'SQLite date comparisons must use the supplied winery-local date; do not assume UTC today. '
+        'Only claim actions that your tools actually completed. '
+        'External Resy, Tock, and POS actions are not available; do not claim they were performed. '
+        'For missing or unverified wine facts, clearly say the database does not establish them. '
+        'Favor calling specific tools/skills (e.g log_information_for_customer and retrieve_information_for_customer, etc.) over "execute_sql".'
+        'That said, if the user is asking specifically to perform a task not supported by existing tools, call execute_sql (e.g creating a guest record)'
+
+        '## Not Allowed'
+        'Answering non-wine/customer related questions -> steer the conversation back to wine-related questions.'
+        + ('You may modify the local demo database when it serves the user\'s request.'
+           if allow_writes else
+           'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
+    )
+
+    def get_schema():
+        with sqlite3.connect(db_path) as conn:
+            names = [r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+            output = {}
+            for name in names:
+                quoted = '"' + name.replace('"', '""') + '"'
+                output[name] = {
+                    'columns': [{'name': r[1], 'type': r[2], 'primary_key': bool(r[5])}
+                                for r in conn.execute(f'PRAGMA table_info({quoted})')],
+                    'foreign_keys': [{'from': r[3], 'table': r[2], 'to': r[4]}
+                                     for r in conn.execute(f'PRAGMA foreign_key_list({quoted})')],
+                }
+        return output
+
     try:
         for _ in range(max_steps):
             response = client.responses.create(
@@ -133,10 +246,19 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
                 }
             for call in calls:
                 args = json.loads(call.arguments)
+                print("Call", call)
+                print("Call", call.name)
                 if call.name == 'get_schema':
                     result = get_schema()
                 elif call.name == 'execute_sql':
-                    result = execute_sql(args['sql'])
+                    result = execute_sql(args['sql'], allow_writes, db_path)
+                elif call.name == 'resolve_name_to_id':
+                    result = resolve_name_to_id(**args)
+                elif call.name == 'log_information_for_customer':
+                    print(f"Log information args: {args}")
+                    result = log_information_for_customer(**args)
+                elif call.name == 'retrieve_information_for_customer':
+                    result = retrieve_information_for_customer(**args)
                 else:
                     result = {'error': f'Unknown tool: {call.name}'}
                 trace.append({'tool': call.name, 'sql': args.get('sql'), 'result': result})
@@ -144,6 +266,8 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
                                  'output': json.dumps(result, default=str)})
         error = f'Maximum agent steps reached ({max_steps})'
     except Exception as exc:
+        import traceback
+        traceback.print_exc()
         error = f'{type(exc).__name__}: {exc}'
     return {
         'question': question, 'answer': None,
