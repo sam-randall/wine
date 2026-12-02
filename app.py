@@ -14,7 +14,7 @@ EXAMPLE_QUERIES = [
     'Tell me who are the club members today, and if, yes or no, they have order to pick up.',
     'How many people reserved outside today - how many tables should I prepare',
     'What complimentary glasses of wine can I pour today?',
-    'I would like to turn Mr Benssy into a wine club member - based on his purchase history, can you give me 3 arguments to convince him',
+    'I would like to turn Mr Smith into a wine club member - based on his purchase history, can you give me 3 arguments to convince him',
     'How long do we age our Cabernet Sauvignon? What’s the % of new oak vs old oak?',
     'Mr Girard had a question on malolactic fermentation : what is it ?',
 ]
