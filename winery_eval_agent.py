@@ -15,6 +15,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 from typing import Dict, Optional
 import math
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from openai import OpenAI
 from dataclasses import dataclass
@@ -159,7 +162,10 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
         raise FileNotFoundError(db_path)
     today = today or datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
     datetime.strptime(today, '%Y-%m-%d')
-    client = OpenAI()
+
+
+    client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
     trace = []
     messages = [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
     instructions = (
