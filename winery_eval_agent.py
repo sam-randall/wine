@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from openai import OpenAI
-from database import LoggedEvent, CustomerDatabase
+from database import LoggedEvent, CustomerDatabase, WineDatabase
 
 
 data = [
@@ -28,6 +28,7 @@ data = [
 ]
 
 customer_database = CustomerDatabase(data)
+wine_database = WineDatabase('')
 
 def execute_sql(sql, allow_writes, db_path):
         # Read-only mode is enforced by SQLite, not just by prompting the model.
@@ -130,6 +131,18 @@ TOOLS = [
             'required': ["first_name", "last_name"]
         },
         'strict': True,
+    }, {
+        'type': 'function', 'name': 'get_wine_facts',
+        'description': 'Get information on wine.',
+        'parameters': {
+            'type': 'object',
+            'properties': {
+                'wine_name': {'type': 'string', 'description': 'Name of Wine'}
+            },
+            'additionalProperties': False,
+            'required': ["wine_name"]
+        },
+        'strict': True,
     }
 ]
 
@@ -215,6 +228,8 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
                     result = customer_database.log(**args)
                 elif call.name == 'retrieve_information_for_customer':
                     result = customer_database.retrieve(**args)
+                elif call.name == 'get_wine_facts':
+                    result = wine_database.get(**args)
                 else:
                     result = {'error': f'Unknown tool: {call.name}'}
                 trace.append({'tool': call.name, 'sql': args.get('sql'), 'result': result})
