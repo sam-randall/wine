@@ -13,25 +13,21 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from typing import Dict, Optional
 import math
 from dotenv import load_dotenv
 
 load_dotenv()
 
 from openai import OpenAI
-from dataclasses import dataclass
+from database import LoggedEvent, CustomerDatabase
 
-@dataclass
-class LoggedEvent:
-    first_name: Optional[str]
-    last_name: Optional[str]
-    json_data: Optional[Dict]
 
 data = [
     LoggedEvent("Sam", "Randall", {"preferences": "likes red wine"}),
     LoggedEvent("Isabelle", "Girard", {"preferences": "likes white wine"})
 ]
+
+customer_database = CustomerDatabase(data)
 
 def execute_sql(sql, allow_writes, db_path):
         # Read-only mode is enforced by SQLite, not just by prompting the model.
@@ -85,15 +81,6 @@ def sql_literal(value):
         return "'" + value.replace("'", "''") + "'"
 
     raise TypeError("Unsupported SQL value type")
-
-
-def log_information_for_customer(first_name: str, last_name: str, information: Dict):
-    data.append(LoggedEvent(first_name, last_name, information))
-
-
-def retrieve_information_for_customer(first_name: str, last_name: str) -> Dict:
-    events = [event for event in data if event.first_name == first_name or event.last_name == last_name]
-    return events
 
 DEFAULT_DB = str(Path(__file__).with_name('winery_demo.sqlite'))
 TOOLS = [
@@ -225,9 +212,9 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
                     result = execute_sql(args['sql'], allow_writes, db_path)
                 elif call.name == 'log_information_for_customer':
                     print(f"Log information args: {args}")
-                    result = log_information_for_customer(**args)
+                    result = customer_database.log(**args)
                 elif call.name == 'retrieve_information_for_customer':
-                    result = retrieve_information_for_customer(**args)
+                    result = customer_database.retrieve(**args)
                 else:
                     result = {'error': f'Unknown tool: {call.name}'}
                 trace.append({'tool': call.name, 'sql': args.get('sql'), 'result': result})
