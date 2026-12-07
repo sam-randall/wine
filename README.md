@@ -20,3 +20,7 @@ Visit http://127.0.0.1:5000.
 
 The agent has `allow_writes=True`, so requests can change the SQLite database. Work on a copy for testing. The UI keeps messages locally in the browser only; each API call is a standalone question and does not send prior conversation context.
 # wine
+
+Passwords (run this command)
+
+```python -c "from werkzeug.security import generate_password_hash; from getpass import getpass; print(generate_password_hash(getpass('Workspace password: ')))"``
