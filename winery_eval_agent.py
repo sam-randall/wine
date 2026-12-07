@@ -180,6 +180,14 @@ def answer_query(question: str,
         'Answering non-wine/customer related questions -> steer the conversation back to wine-related questions.'
         'Do not include suggested next actions (at the end or anywhere else in the message.)'
         'No Markdown formatting allowed, e.g **'
+        ''
+        'Examples: '
+        '1'
+            'Query : Tell me about the aromas in Gruner veltiner 2025 verde.'
+            'Reply : Tastes like: flowering sweet peas, star jasmine, meyer lemon, apple tart, chalky finish.'
+        '2'
+            'Query : Update Mr Randall’s cart with one Toscano salami, one estate flight and one Bordeaux flight'
+            'Reply : The cart of mr Randall’s has been updated with one Toscano salami, one taste flight and one Bordeaux flight. Click here to access the cart and check out : LINK'
         + ('You may modify the local demo database when it serves the user\'s request.'
            if allow_writes else
            'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
