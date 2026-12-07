@@ -23,8 +23,6 @@ from database import CustomerDatabase, WineDatabase, LoggedEvent
 
 
 customer_database = CustomerDatabase()
-customer_database.log("default_workspace", "Sam", "Randall", {"preferences": "likes red wine"})
-customer_database.log("default_workspace", "Isabelle", "Girard", {"preferences": "likes white wine"})
 
 wine_database = WineDatabase('')
 
