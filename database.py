@@ -10,8 +10,8 @@ class LoggedEvent:
     json_data: Optional[Dict]
 
 class CustomerDatabase:
-    def __init__(self, data):
-        self.data = data
+    def __init__(self):
+        self.data = []
 
     def log(self, workspace_id: str, first_name: str, last_name: str, information: Dict):
         self.data.append(LoggedEvent(workspace_id, first_name, last_name, information))

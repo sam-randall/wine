@@ -22,12 +22,10 @@ from openai import OpenAI
 from database import LoggedEvent, CustomerDatabase, WineDatabase
 
 
-data = [
-    LoggedEvent("default_workspace", "Sam", "Randall", {"preferences": "likes red wine"}),
-    LoggedEvent("default_workspace", "Isabelle", "Girard", {"preferences": "likes white wine"})
-]
+customer_database = CustomerDatabase()
+customer_database.log("default_workspace", "Sam", "Randall", {"preferences": "likes red wine"})
+customer_database.log("default_workspace", "Isabelle", "Girard", {"preferences": "likes white wine"})
 
-customer_database = CustomerDatabase(data)
 wine_database = WineDatabase('')
 
 def execute_sql(sql, allow_writes, db_path):
