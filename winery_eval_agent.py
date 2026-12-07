@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from openai import OpenAI
-from database import CustomerDatabase, WineDatabase
+from database import CustomerDatabase, WineDatabase, LoggedEvent
 
 
 customer_database = CustomerDatabase()
