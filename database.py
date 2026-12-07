@@ -17,7 +17,7 @@ from typing import Dict, List
 
 
 class CustomerDatabase:
-    def __init__(self, db_path: str = "customers.db"):
+    def __init__(self, db_path: str = "/var/data/customers.db"):
         self.db_path = db_path
 
         with closing(sqlite3.connect(self.db_path)) as conn:
