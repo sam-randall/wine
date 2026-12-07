@@ -47,12 +47,14 @@ def index():
 def chat():
     payload = request.get_json(silent=True) or {}
     message = payload.get('message', '')
+
+    workspace_id = payload.get('workspace_id', 'default_workspace')
     if not isinstance(message, str) or not message.strip():
         return jsonify({'error': 'Please enter a message.'}), 400
     if len(message) > 10000:
         return jsonify({'error': 'Message is too long.'}), 400
     try:
-        return jsonify(respond_to_user_query(message.strip()))
+        return jsonify(respond_to_user_query(message.strip(), workspace_id=workspace_id))
     except Exception as exc:
         app.logger.exception('Chat request failed')
         return jsonify({'error': f'Agent error: {exc}'}), 500
