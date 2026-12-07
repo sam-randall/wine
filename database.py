@@ -4,6 +4,7 @@ from openai import OpenAI
 
 @dataclass
 class LoggedEvent:
+    workspace_id: str
     first_name: Optional[str]
     last_name: Optional[str]
     json_data: Optional[Dict]
@@ -12,11 +13,11 @@ class CustomerDatabase:
     def __init__(self, data):
         self.data = data
 
-    def log(self, first_name: str, last_name: str, information: Dict):
-        self.data.append(LoggedEvent(first_name, last_name, information))
+    def log(self, workspace_id: str, first_name: str, last_name: str, information: Dict):
+        self.data.append(LoggedEvent(workspace_id, first_name, last_name, information))
 
-    def retrieve(self, first_name: str, last_name: str) -> Dict:
-        events = [event for event in self.data if event.first_name == first_name or event.last_name == last_name]
+    def retrieve(self, workspace_id: str, first_name: str, last_name: str) -> Dict:
+        events = [event for event in self.data if event.workspace_id == workspace_id and (event.first_name == first_name or event.last_name == last_name)]
         return events
 
 class WineDatabase:
