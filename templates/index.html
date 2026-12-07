@@ -87,8 +87,10 @@ async function submitMessage(message) {
   busy = true; send.disabled = true; input.disabled = true; mic.disabled = true;
   addMessage('user', message.trim());
   const reply = addMessage('assistant', 'Thinking and querying the database…', true);
+  const params = new URLSearchParams(window.location.search);
+  const workspaceId = params.get('workspace_id');
   try {
-    const response = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:message.trim(), workspace_id:'default_workspace'})});
+    const response = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:message.trim(), workspace_id:workspaceId || 'default_workspace'})});
     const data = await response.json();
     reply.textContent = response.ok ? (data.answer || 'No answer returned.') : (data.error || 'Request failed.');
     if (response.ok) addTrace(reply, data.trace);
