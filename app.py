@@ -20,10 +20,11 @@ EXAMPLE_QUERIES = [
 ]
 
 
-def respond_to_user_query(user_query: str) -> dict:
+def respond_to_user_query(user_query: str, workspace_id: str) -> dict:
     """Return the answer and the actual tool execution trace for the UI."""
     result = answer_query(
         question=user_query,
+        workspace_id=workspace_id,
         db_path=DB_PATH,
         model=MODEL,
         allow_writes=True,
