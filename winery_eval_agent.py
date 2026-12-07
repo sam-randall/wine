@@ -23,8 +23,8 @@ from database import LoggedEvent, CustomerDatabase, WineDatabase
 
 
 data = [
-    LoggedEvent("Sam", "Randall", {"preferences": "likes red wine"}),
-    LoggedEvent("Isabelle", "Girard", {"preferences": "likes white wine"})
+    LoggedEvent("default_workspace", "Sam", "Randall", {"preferences": "likes red wine"}),
+    LoggedEvent("default_workspace", "Isabelle", "Girard", {"preferences": "likes white wine"})
 ]
 
 customer_database = CustomerDatabase(data)
@@ -147,7 +147,9 @@ TOOLS = [
 ]
 
 
-def answer_query(question: str, *, db_path: str = DEFAULT_DB,
+def answer_query(question: str, 
+                 workspace_id: str,
+                 *, db_path: str = DEFAULT_DB,
                  model: str = 'gpt-5.1', allow_writes: bool = False,
                  today: str | None = None, max_steps: int = 12) -> dict:
     """Run one question end-to-end and return answer, SQL trace, and errors.
@@ -225,9 +227,9 @@ def answer_query(question: str, *, db_path: str = DEFAULT_DB,
                     result = execute_sql(args['sql'], allow_writes, db_path)
                 elif call.name == 'log_information_for_customer':
                     print(f"Log information args: {args}")
-                    result = customer_database.log(**args)
+                    result = customer_database.log(workspace_id=workspace_id, **args)
                 elif call.name == 'retrieve_information_for_customer':
-                    result = customer_database.retrieve(**args)
+                    result = customer_database.retrieve(workspace_id=workspace_id, **args)
                 elif call.name == 'get_wine_facts':
                     result = wine_database.get(**args)
                 else:
