@@ -22,16 +22,13 @@ class CustomerDatabase:
 
         with closing(sqlite3.connect(self.db_path)) as conn:
             conn.executescript("""
-                CREATE TABLE IF NOT EXISTS logged_events (
+                CREATE TABLE logged_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     workspace_id TEXT NOT NULL,
-                    first_name TEXT NOT NULL,
-                    last_name TEXT NOT NULL,
+                    first_name TEXT,
+                    last_name TEXT,
                     information TEXT NOT NULL
                 );
-
-                CREATE INDEX IF NOT EXISTS idx_first_name
-                    ON logged_events (workspace_id, first_name);
 
                 CREATE INDEX IF NOT EXISTS idx_last_name
                     ON logged_events (workspace_id, last_name);
@@ -44,6 +41,9 @@ class CustomerDatabase:
         last_name: str,
         information: Dict
     ) -> None:
+
+        if information is None:
+            information = {}
 
         with closing(sqlite3.connect(self.db_path)) as conn:
             with conn:
