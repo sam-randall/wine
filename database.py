@@ -22,7 +22,6 @@ class CustomerDatabase:
 
         with closing(sqlite3.connect(self.db_path)) as conn:
             conn.executescript("""
-                DROP TABLE IF EXISTS logged_events;
                 CREATE TABLE IF NOT EXISTS logged_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     workspace_id TEXT NOT NULL,
