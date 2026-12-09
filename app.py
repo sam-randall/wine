@@ -7,6 +7,8 @@ import hmac
 from pathlib import Path
 from datetime import timedelta
 
+from model import ChatStateMachine
+
 from flask import (
     Flask,
     jsonify,
@@ -200,32 +202,35 @@ def logout():
     )
 
 
-# ==================================================
-# EXISTING AGENT LOGIC
-# ==================================================
+class Agent:
 
-def respond_to_user_query(
-    user_query: str,
-    workspace_id: str
-) -> dict:
+    def __init__(self):
+        self.state_machine = ChatStateMachine()
 
-    """Return the answer and the actual tool execution trace for the UI."""
+    def respond_to_user_query(
+        self,
+        user_query: str,
+        workspace_id: str
+    ) -> dict:
 
-    result = answer_query(
-        question=user_query,
-        workspace_id=workspace_id,
-        db_path=DB_PATH,
-        model=MODEL,
-        allow_writes=True,
-    )
+        """Return the answer and the actual tool execution trace for the UI."""
 
-    return {
-        'answer': result.get('answer') if result.get('success') else f"Unable to answer: {result.get('error', 'Unknown error')}",
-        'success': result.get('success', False),
-        'trace': result.get('trace', []),
-        'sql_queries': result.get('sql_queries', []),
-        'tool_calls': result.get('tool_calls', 0),
-    }
+        result = answer_query(
+            question=user_query,
+            workspace_id=workspace_id,
+            state_machine=self.state_machine,
+            db_path=DB_PATH,
+            model=MODEL,
+            allow_writes=True,
+        )
+
+        return {
+            'answer': result.get('answer') if result.get('success') else f"Unable to answer: {result.get('error', 'Unknown error')}",
+            'success': result.get('success', False),
+            'trace': result.get('trace', []),
+            'sql_queries': result.get('sql_queries', []),
+            'tool_calls': result.get('tool_calls', 0),
+        }
 
 
 # ==================================================
@@ -254,6 +259,8 @@ def index():
         workspace_id=workspace_id
     )
 
+
+agent = Agent()
 
 # ==================================================
 # PROTECTED CHAT API
@@ -294,7 +301,7 @@ def chat():
 
     try:
         return jsonify(
-            respond_to_user_query(
+            agent.respond_to_user_query(
                 message.strip(),
                 workspace_id=workspace_id
             )

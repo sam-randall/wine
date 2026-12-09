@@ -14,11 +14,14 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import math
+from model import ChatStateMachine, ChatState
+from dataclasses import dataclass
 from dotenv import load_dotenv
 
 load_dotenv()
 
 from openai import OpenAI
+from typing import Any, Dict
 from database import CustomerDatabase, WineDatabase, LoggedEvent
 
 
@@ -142,9 +145,19 @@ TOOLS = [
     }
 ]
 
+def get_action(call_name: str):
+    if call_name == 'log_information_for_customer':
+        return customer_database.log
+    elif call_name == "retrieve_information_for_customer":
+        return customer_database.retrieve
+    else:
+        raise NotImplementedError("Tool not implemented.")
+    
+
 
 def answer_query(question: str, 
                  workspace_id: str,
+                 state_machine: ChatStateMachine,
                  *, db_path: str = DEFAULT_DB,
                  model: str = 'gpt-5.1', allow_writes: bool = False,
                  today: str | None = None, max_steps: int = 12) -> dict:
@@ -212,9 +225,13 @@ def answer_query(question: str,
 
     try:
         for _ in range(max_steps):
-            response = client.responses.create(
-                model=model, instructions=instructions, tools=TOOLS, input=messages
-            )
+
+            if state_machine.state == ChatState.NEUTRAL:
+                response = client.responses.create(
+                    model=model, instructions=instructions, tools=TOOLS, input=messages
+                )
+            else:
+                raise NotImplementedError("State Machine State not implemented.")
             messages.extend(response.output)
             calls = [x for x in response.output if x.type == 'function_call']
             if not calls:
@@ -224,22 +241,9 @@ def answer_query(question: str,
                     'tool_calls': len(trace), 'trace': trace, 'success': True, 'error': None,
                 }
             for call in calls:
+                action = get_action(call.name)
                 args = json.loads(call.arguments)
-                print("Call", call)
-                print("Call", call.name)
-                if call.name == 'get_schema':
-                    result = get_schema()
-                elif call.name == 'execute_sql':
-                    result = execute_sql(args['sql'], allow_writes, db_path)
-                elif call.name == 'log_information_for_customer':
-                    print(f"Log information args: {args}")
-                    result = customer_database.log(workspace_id=workspace_id, **args)
-                elif call.name == 'retrieve_information_for_customer':
-                    result = customer_database.retrieve(workspace_id=workspace_id, **args)
-                elif call.name == 'get_wine_facts':
-                    result = wine_database.get(**args)
-                else:
-                    result = {'error': f'Unknown tool: {call.name}'}
+                result = action(workspace_id=workspace_id, **args)
                 trace.append({'tool': call.name, 'sql': args.get('sql'), 'result': result})
                 messages.append({'type': 'function_call_output', 'call_id': call.call_id,
                                  'output': json.dumps(result, default=str)})
