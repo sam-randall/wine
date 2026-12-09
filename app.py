@@ -6,7 +6,7 @@ import hmac
 
 from pathlib import Path
 from datetime import timedelta
-
+from database import MessagesDatabase
 from flask import (
     Flask,
     jsonify,
@@ -199,7 +199,7 @@ def logout():
         )
     )
 
-
+messages_database = MessagesDatabase()
 # ==================================================
 # EXISTING AGENT LOGIC
 # ==================================================
@@ -208,6 +208,13 @@ def respond_to_user_query(
     user_query: str,
     workspace_id: str
 ) -> dict:
+
+
+    messages_database.log(
+        workspace_id=workspace_id,
+        message=user_query,
+        role="user"
+    )
 
     """Return the answer and the actual tool execution trace for the UI."""
 
@@ -218,6 +225,13 @@ def respond_to_user_query(
         model=MODEL,
         allow_writes=True,
     )
+
+    messages_database.log(
+        workspace_id=workspace_id,
+        message=result.get('answer') if result.get('success') else f"Unable to answer: {result.get('error', 'Unknown error')}",
+        role="assistant"
+    )
+    
 
     return {
         'answer': result.get('answer') if result.get('success') else f"Unable to answer: {result.get('error', 'Unknown error')}",
