@@ -127,7 +127,7 @@ class WineDatabase:
         self.facts = facts
         self.client = OpenAI()
 
-    def get(self, wine_name: str) -> str:
+    def get(self, workspace_id: str, wine_name: str) -> str:
         response = self.client.responses.create(
             model="gpt-4.1",
             instructions=(

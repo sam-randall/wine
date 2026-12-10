@@ -27,37 +27,6 @@ messages_database = MessagesDatabase()
 
 wine_database = WineDatabase('')
 
-def execute_sql(sql, allow_writes, db_path):
-        # Read-only mode is enforced by SQLite, not just by prompting the model.
-        try:
-            if allow_writes:
-                conn = sqlite3.connect(db_path)
-
-                # Deny Deletes.
-                conn.set_authorizer(
-                    lambda action, arg1, arg2, db_name, trigger_name:
-                        sqlite3.SQLITE_DENY
-                        if action == sqlite3.SQLITE_DELETE
-                        else sqlite3.SQLITE_OK
-                )
-            else:
-                conn = sqlite3.connect(Path(db_path).resolve().as_uri() + '?mode=ro', uri=True)
-            with conn:
-                conn.row_factory = sqlite3.Row
-                conn.execute('PRAGMA foreign_keys=ON')
-                if not allow_writes:
-                    conn.execute('PRAGMA query_only=ON')
-                cur = conn.execute(sql)
-                if cur.description:
-                    rows = [dict(r) for r in cur.fetchmany(201)]
-                    return {'rows': rows[:200], 'truncated': len(rows) > 200}
-                return {'success': True, 'affected_rows': cur.rowcount}
-        except sqlite3.Error as exc:
-            return {'error': str(exc)}
-        finally:
-            if 'conn' in locals():
-                conn.close()
-
 def sql_literal(value):
     if value is None:
         return "NULL"
@@ -82,22 +51,7 @@ def sql_literal(value):
 
 DEFAULT_DB = str(Path(__file__).with_name('winery_demo.sqlite'))
 TOOLS = [
-    {
-        'type': 'function', 'name': 'get_schema',
-        'description': 'Inspect all SQLite tables, their columns, and foreign keys.',
-        'parameters': {'type': 'object', 'properties': {}, 'required': [], 'additionalProperties': False},
-        'strict': True,
-    },
-    {
-        'type': 'function', 'name': 'execute_sql',
-        'description': 'Execute one SQLite statement; returns rows or affected row count, or an error.',
-        'parameters': {
-            'type': 'object',
-            'properties': {'sql': {'type': 'string', 'description': 'One SQLite statement'}},
-            'required': ['sql'], 'additionalProperties': False,
-        },
-        'strict': True,
-    }, {
+ {
             'type': 'function', 'name': 'log_information_for_customer',
             'description': 'Log information for the customer.',
             'parameters': {
@@ -142,6 +96,16 @@ TOOLS = [
         'strict': True,
     }
 ]
+
+def get_action(tool_name: str) -> dict:
+    if tool_name == 'log_information_for_customer':
+        return customer_database.log
+    elif tool_name == 'retrieve_information_for_customer':
+        return customer_database.retrieve
+    elif tool_name == 'get_wine_facts':
+        return wine_database.get
+    else:
+        raise ValueError(f"Unknown tool: {tool_name}")
 
 
 def answer_query(question: str, 
@@ -200,21 +164,6 @@ def answer_query(question: str,
            'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
     )
 
-    def get_schema():
-        with sqlite3.connect(db_path) as conn:
-            names = [r[0] for r in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
-            output = {}
-            for name in names:
-                quoted = '"' + name.replace('"', '""') + '"'
-                output[name] = {
-                    'columns': [{'name': r[1], 'type': r[2], 'primary_key': bool(r[5])}
-                                for r in conn.execute(f'PRAGMA table_info({quoted})')],
-                    'foreign_keys': [{'from': r[3], 'table': r[2], 'to': r[4]}
-                                     for r in conn.execute(f'PRAGMA foreign_key_list({quoted})')],
-                }
-        return output
-
     try:
         for _ in range(max_steps):
             response = client.responses.create(
@@ -230,22 +179,9 @@ def answer_query(question: str,
                 }
             for call in calls:
                 args = json.loads(call.arguments)
-                print("Call", call)
-                print("Call", call.name)
-                if call.name == 'get_schema':
-                    result = get_schema()
-                elif call.name == 'execute_sql':
-                    result = execute_sql(args['sql'], allow_writes, db_path)
-                elif call.name == 'log_information_for_customer':
-                    print(f"Log information args: {args}")
-                    result = customer_database.log(workspace_id=workspace_id, **args)
-                elif call.name == 'retrieve_information_for_customer':
-                    result = customer_database.retrieve(workspace_id=workspace_id, **args)
-                elif call.name == 'get_wine_facts':
-                    result = wine_database.get(**args)
-                else:
-                    result = {'error': f'Unknown tool: {call.name}'}
-                trace.append({'tool': call.name, 'sql': args.get('sql'), 'result': result})
+                action = get_action(call.name)
+                result = action(workspace_id=workspace_id, **args)
+                trace.append({'tool': call.name, 'result': result})
                 messages.append({'type': 'function_call_output', 'call_id': call.call_id,
                                  'output': json.dumps(result, default=str)})
         error = f'Maximum agent steps reached ({max_steps})'
