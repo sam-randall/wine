@@ -130,8 +130,9 @@ def answer_query(question: str,
     client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
     trace = []
-    messages = messages_database.retrieve(workspace_id=workspace_id)
-    print("Messages retrieved from database:", messages)
+    last_k_messages = 10
+    messages = messages_database.retrieve(workspace_id=workspace_id)[-last_k_messages:]
+
     messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
     instructions = (
         'You are a winery tasting-room assistant that stores and retrieves facts about guests.'
