@@ -62,7 +62,7 @@ function addTrace(reply, trace) {
     section.className = 'trace-step';
     const heading = document.createElement('div');
     heading.className = 'trace-heading';
-    heading.textContent = `${index + 1}. ${step.tool === 'execute_sql' ? 'SQL execution' : 'Schema inspection'}`;
+    heading.textContent = `${index + 1}. ${step.tool}`;
     section.appendChild(heading);
     if (step.sql) {
       const label = document.createElement('div');
@@ -76,7 +76,8 @@ function addTrace(reply, trace) {
     resultLabel.className = 'trace-label';
     resultLabel.textContent = 'Result';
     const result = document.createElement('pre');
-    result.textContent = JSON.stringify(step.result ?? null, null, 2);
+
+    result.textContent = `${JSON.stringify(step.result ?? null, null, 2)}`;
     section.append(resultLabel, result);
     details.appendChild(section);
   });
