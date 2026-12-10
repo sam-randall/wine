@@ -109,9 +109,8 @@ class CustomerDatabase:
                 SELECT workspace_id, first_name, last_name, information
                 FROM logged_events
                 WHERE workspace_id = ?
-                  AND (first_name = ? OR last_name = ?)
                 ORDER BY id
-            """, (workspace_id, first_name, last_name)).fetchall()
+            """, (workspace_id,)).fetchall()
 
         return [
             LoggedEvent(
