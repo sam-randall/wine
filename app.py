@@ -3,10 +3,12 @@ import os
 import json
 import hashlib
 import hmac
+import sqlite3
 
 from pathlib import Path
 from datetime import timedelta
-from database import MessagesDatabase
+from dataclasses import asdict
+from database import MessagesDatabase, CustomerDatabase
 from flask import (
     Flask,
     jsonify,
@@ -198,7 +200,7 @@ def logout():
             )
         )
     )
-
+customer_database = CustomerDatabase()
 messages_database = MessagesDatabase()
 # ==================================================
 # EXISTING AGENT LOGIC
@@ -224,6 +226,8 @@ def respond_to_user_query(
         db_path=DB_PATH,
         model=MODEL,
         allow_writes=True,
+        customer_database=customer_database,
+        messages_database=messages_database,
     )
 
     messages_database.log(
@@ -325,6 +329,53 @@ def chat():
 # ==================================================
 # APPLICATION ENTRY POINT
 # ==================================================
+
+# ==================================================
+# PROTECTED GUESTS API
+# ==================================================
+
+@app.get('/api/guests')
+def get_guests():
+
+    workspace_id = request.args.get(
+        'workspace_id',
+        'default_workspace'
+    )
+
+    if not is_workspace_authenticated(workspace_id):
+        return jsonify({
+            'error': 'Workspace authentication required.'
+        }), 401
+
+    try:
+        db_uri = Path(DB_PATH).resolve().as_uri() + '?mode=ro'
+
+        with sqlite3.connect(db_uri, uri=True) as conn:
+
+            conn.row_factory = sqlite3.Row
+
+            rows = customer_database.retrieve(workspace_id=workspace_id, first_name=None, last_name=None)
+
+            guests = [asdict(row) for row in rows]
+
+        response = jsonify({
+            'success': True,
+            'workspace_id': workspace_id,
+            'count': len(guests),
+            'guests': guests
+        })
+
+        response.headers['Cache-Control'] = 'no-store'
+
+        return response, 200
+
+    except Exception:
+        app.logger.exception('Failed to retrieve guests')
+
+        return jsonify({
+            'success': False,
+            'error': 'Unable to retrieve guests.'
+        }), 500
 
 if __name__ == '__main__':
     app.run(

@@ -21,10 +21,6 @@ load_dotenv()
 from openai import OpenAI
 from database import CustomerDatabase, WineDatabase, LoggedEvent, MessagesDatabase
 
-
-customer_database = CustomerDatabase()
-messages_database = MessagesDatabase()
-
 wine_database = WineDatabase('')
 
 def sql_literal(value):
@@ -97,7 +93,7 @@ TOOLS = [
     }
 ]
 
-def get_action(tool_name: str) -> dict:
+def get_action(tool_name: str, customer_database: CustomerDatabase) -> dict:
     if tool_name == 'log_information_for_customer':
         return customer_database.log
     elif tool_name == 'retrieve_information_for_customer':
@@ -111,6 +107,8 @@ def get_action(tool_name: str) -> dict:
 def answer_query(question: str, 
                  workspace_id: str,
                  *, db_path: str = DEFAULT_DB,
+                 customer_database: CustomerDatabase,
+                 messages_database: MessagesDatabase,
                  model: str = 'gpt-5.1', allow_writes: bool = False,
                  today: str | None = None, max_steps: int = 12) -> dict:
     """Run one question end-to-end and return answer, SQL trace, and errors.
@@ -182,7 +180,7 @@ def answer_query(question: str,
                 }
             for call in calls:
                 args = json.loads(call.arguments)
-                action = get_action(call.name)
+                action = get_action(call.name, customer_database)
                 result = action(workspace_id=workspace_id, **args)
                 trace.append({'tool': call.name, 'result': result})
                 messages.append({'type': 'function_call_output', 'call_id': call.call_id,
