@@ -19,10 +19,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from openai import OpenAI
-from database import CustomerDatabase, WineDatabase, LoggedEvent
+from database import CustomerDatabase, WineDatabase, LoggedEvent, MessagesDatabase
 
 
 customer_database = CustomerDatabase()
+messages_database = MessagesDatabase()
 
 wine_database = WineDatabase('')
 
@@ -165,7 +166,9 @@ def answer_query(question: str,
     client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
     trace = []
-    messages = [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
+    messages = messages_database.retrieve(workspace_id=workspace_id)
+    print("Messages retrieved from database:", messages)
+    messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
     instructions = (
         'You are a winery tasting-room assistant that stores and retrieves facts about guests.'
         'External Resy, Tock, and POS actions are not available; do not claim they were performed. '

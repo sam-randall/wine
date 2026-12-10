@@ -16,6 +16,42 @@ from contextlib import closing
 from typing import Dict, List
 
 
+class MessagesDatabase:
+    def __init__(self, db_path: str = "/var/data/messages.db"):
+        self.db_path = db_path
+
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    workspace_id TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    role TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_workspace_id
+                    ON messages (workspace_id);
+            """)
+
+    def log(self, workspace_id: str, message: str, role: str) -> None:
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            with conn:
+                conn.execute("""
+                    INSERT INTO messages (workspace_id, message, role)
+                    VALUES (?, ?, ?)
+                """, (workspace_id, message, role))
+
+    def retrieve(self, workspace_id: str) -> List[str]:
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            rows = conn.execute("""
+                SELECT message, role
+                FROM messages
+                WHERE workspace_id = ?
+                ORDER BY id
+            """, (workspace_id,)).fetchall()
+
+        return [{"role": row[1], "content": row[0]} for row in rows]
+
 class CustomerDatabase:
     def __init__(self, db_path: str = "/var/data/customers.db"):
         self.db_path = db_path
