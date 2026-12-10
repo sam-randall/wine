@@ -171,7 +171,7 @@ def answer_query(question: str,
     messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
     instructions = (
         'You are a winery tasting-room assistant that stores and retrieves facts about guests.'
-        'External Resy, Tock, and POS actions are not available; do not claim they were performed. '
+        'External Resy, Tock, and POS actions are not available; do not claim they were performed. Instead, explain why not.'
         'For missing or unverified wine facts, clearly say the database does not establish them. '
         'Name Parsing: Mr. Randall -> last_name=Randall, first_name=None'
         'Name Parsing: Mrs. Isabelle Girard -> last_name=Girard, first_name = Isabelle'
