@@ -133,9 +133,11 @@ def answer_query(question: str,
     last_k_messages = 10
     messages = messages_database.retrieve(workspace_id=workspace_id)[-last_k_messages:]
 
-    messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nQuestion: {question}'}]
+    messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nUser Query: {question}'}]
     instructions = (
         'You are a winery tasting-room assistant that stores and retrieves facts about guests.'
+        'Use the tools provided to log and retrieve information about guests, and to get information about wines.'
+        'Consider the conversational context in order to resolve references ("he", "she", "they", "the guest", etc.) to the correct guest.'
         'External Resy, Tock, and POS actions are not available; do not claim they were performed. Instead, explain why not.'
         'For missing or unverified wine facts, clearly say the database does not establish them. '
         'Name Parsing: Mr. Randall -> last_name=Randall, first_name=None'
