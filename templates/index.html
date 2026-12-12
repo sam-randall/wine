@@ -25,7 +25,24 @@
     </div>
   </aside>
   <main class="main">
-    <header><div><span class="eyebrow">WINERY OPERATIONS</span><h1>Tasting Room Assistant</h1></div><button id="clear" class="clear" type="button">↻ &nbsp; New chat</button></header>
+    <header>
+  <div>
+    <span class="eyebrow">WINERY OPERATIONS</span>
+    <h1>Tasting Room Assistant</h1>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:10px;">
+    <button id="clear" class="clear" type="button">
+      ↻ &nbsp; New chat
+    </button>
+
+    <form method="POST" action="{{ url_for('logout') }}" style="margin:0;">
+      <button class="clear" type="submit">
+        Logout
+      </button>
+    </form>
+  </div>
+</header>
     <section class="conversation" id="conversation" aria-live="polite">
       <div class="welcome" id="welcome"><div class="welcome-icon">✦</div><h2>How can I help today?</h2><p>Ask about reservations, club members, guest history, wine inventory, or winemaking. I’ll look up the information in your winery database.</p></div>
     </section>
