@@ -98,6 +98,15 @@ class CustomerDatabase:
                     json.dumps(information)
                 ))
 
+    def get_all_workspaces(self) -> List[str]:
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            rows = conn.execute("""
+                SELECT DISTINCT workspace_id
+                FROM logged_events
+            """).fetchall()
+
+        return [row[0] for row in rows]
+
     def retrieve(
         self,
         workspace_id: str,
