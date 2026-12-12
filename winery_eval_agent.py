@@ -132,6 +132,7 @@ def answer_query(question: str,
     trace = []
     last_k_messages = 10
     messages = messages_database.retrieve(workspace_id=workspace_id)[-last_k_messages:]
+    guests = customer_database.retrieve(workspace_id=workspace_id, first_name='', last_name='')
 
     messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nUser Query: {question}'}]
     instructions = (
@@ -165,6 +166,7 @@ def answer_query(question: str,
         + ('You may modify the local demo database when it serves the user\'s request.'
            if allow_writes else
            'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
+        + f"Logged guests {guests}. If the guest passed in the user query is not in the logged guests, log/retrieve as you would normally but include these three questions in your response: how did they find about this winery ? Where do they come from ? Is it their first time visiting a winery ?"
     )
 
     try:
