@@ -3,7 +3,9 @@ import os
 import json
 import hashlib
 import hmac
-
+import sqlite3
+from contextlib import closing
+from dataclasses import asdict
 from pathlib import Path
 from datetime import timedelta
 from database import MessagesDatabase
@@ -21,6 +23,7 @@ from flask import (
 from werkzeug.security import check_password_hash
 from dotenv import load_dotenv
 from winery_eval_agent import answer_query
+from database import CustomerDatabase, LoggedEvent
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -144,21 +147,8 @@ def logout():
 
     session.clear()
 
-<<<<<<< Updated upstream
-    return redirect(
-        url_for(
-            'login',
-            workspace_id=request.args.get(
-                'workspace_id',
-                'default_workspace'
-            )
-        )
-    )
-
-=======
     return redirect(url_for('login'))
 customer_database = CustomerDatabase()
->>>>>>> Stashed changes
 messages_database = MessagesDatabase()
 # ==================================================
 # EXISTING AGENT LOGIC
@@ -275,8 +265,6 @@ def chat():
 # APPLICATION ENTRY POINT
 # ==================================================
 
-<<<<<<< Updated upstream
-=======
 # ==================================================
 # PROTECTED GUESTS API
 # ==================================================
@@ -328,7 +316,6 @@ def get_guests():
             'error': 'Unable to retrieve guests.'
         }), 500
 
->>>>>>> Stashed changes
 if __name__ == '__main__':
     app.run(
         host='0.0.0.0',
