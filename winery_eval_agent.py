@@ -135,7 +135,7 @@ def answer_query(question: str,
 
     messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nUser Query: {question}'}]
     instructions = (
-        'You are a winery tasting-room assistant that stores and retrieves facts about guests.'
+        'You are a winery tasting-room assistant that stores and retrieves facts about guests and coaches winery tasting room associated staff on how to answer questions about wines and talk to guests'
         'Use the tools provided to log and retrieve information about guests, and to get information about wines.'
         'Consider the conversational context in order to resolve references ("he", "she", "they", "the guest", etc.) to the correct guest.'
         'External Resy, Tock, and POS actions are not available; do not claim they were performed. Instead, explain why not.'
@@ -165,6 +165,19 @@ def answer_query(question: str,
         + ('You may modify the local demo database when it serves the user\'s request.'
            if allow_writes else
            'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
+<<<<<<< Updated upstream
+=======
+        + f"Logged guests {guests}. If the guest passed in the user query is not in the logged guests, log/retrieve as you would normally but include these three questions in your response: how did they find about this winery ? Where do they come from ? Is it their first time visiting a winery ?"
+        + "This is an example of a good response to a user query when the guest is not in the logged guests: First visit — no history for Mr. Obama yet. Great chance to build his profile from scratch."
+        'Open with: a warm welcome and a light question, e.g. "Welcome in! What brings you to [winery] today?"'
+        'Find out naturally during the tasting:'
+        '•How he heard about us → "Did someone send you our way, or did you find us on your own?"'
+        '•Where he\'s visiting from → "Are you local, or exploring the valley this weekend?"'
+        '•His wine comfort level → "Is there a style you usually reach for?" (it sounds better than asking whether it\'s his first winery visit)'
+        'Read the room: if he\'s newer to wine, start with your most approachable pour and keep it story-driven. If he brings up regions or vintages, move to the reserve flight sooner.'
+        'Before he leaves: ask if he\'d like to hear about upcoming releases. That\'s your opening for the club or the mailing list.'
+        'Tell me what you learn as you go and I\ll save it to his profile."'
+>>>>>>> Stashed changes
     )
 
     try:
