@@ -31,6 +31,9 @@ load_dotenv(BASE_DIR / '.env')
 
 app = Flask(__name__)
 
+customer_database = CustomerDatabase()
+messages_database = MessagesDatabase()
+
 
 # ==================================================
 # AUTHENTICATION CONFIGURATION
@@ -148,8 +151,7 @@ def logout():
     session.clear()
 
     return redirect(url_for('login'))
-customer_database = CustomerDatabase()
-messages_database = MessagesDatabase()
+
 # ==================================================
 # EXISTING AGENT LOGIC
 # ==================================================
