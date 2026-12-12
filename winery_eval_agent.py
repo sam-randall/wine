@@ -132,6 +132,7 @@ def answer_query(question: str,
     trace = []
     last_k_messages = 10
     messages = messages_database.retrieve(workspace_id=workspace_id)[-last_k_messages:]
+    guests = customer_database.retrieve(workspace_id=workspace_id, first_name='', last_name='')
 
     messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nUser Query: {question}'}]
     instructions = (
@@ -165,8 +166,6 @@ def answer_query(question: str,
         + ('You may modify the local demo database when it serves the user\'s request.'
            if allow_writes else
            'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
-<<<<<<< Updated upstream
-=======
         + f"Logged guests {guests}. If the guest passed in the user query is not in the logged guests, log/retrieve as you would normally but include these three questions in your response: how did they find about this winery ? Where do they come from ? Is it their first time visiting a winery ?"
         + "This is an example of a good response to a user query when the guest is not in the logged guests: First visit — no history for Mr. Obama yet. Great chance to build his profile from scratch."
         'Open with: a warm welcome and a light question, e.g. "Welcome in! What brings you to [winery] today?"'
@@ -177,7 +176,7 @@ def answer_query(question: str,
         'Read the room: if he\'s newer to wine, start with your most approachable pour and keep it story-driven. If he brings up regions or vintages, move to the reserve flight sooner.'
         'Before he leaves: ask if he\'d like to hear about upcoming releases. That\'s your opening for the club or the mailing list.'
         'Tell me what you learn as you go and I\ll save it to his profile."'
->>>>>>> Stashed changes
+        + f"Logged guests {guests}. If the guest passed in the user query is not in the logged guests, log/retrieve as you would normally but include these three questions in your response: how did they find about this winery ? Where do they come from ? Is it their first time visiting a winery ?"
     )
 
     try:
