@@ -278,6 +278,29 @@ def get_workspaces():
         'workspaces': customer_database.get_all_workspaces()
     })
 
+
+from flask import request, jsonify
+
+@app.post('/api/workspaces')
+def add_workspace():
+    data = request.get_json(silent=True) or {}
+    workspace_id = data.get('workspace_id')
+
+    if not isinstance(workspace_id, str) or not workspace_id.strip():
+        return jsonify({
+            'error': 'workspace_id must be a non-empty string'
+        }), 400
+
+    workspace_id = workspace_id.strip()
+
+    customer_database.add_workspace(workspace_id)
+
+    return jsonify({
+        'message': 'Workspace created successfully',
+        'workspace_id': workspace_id
+    }), 201
+
+
 @app.get('/api/guests')
 def get_guests():
 

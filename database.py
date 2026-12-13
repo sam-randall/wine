@@ -107,6 +107,19 @@ class CustomerDatabase:
 
         return [row[0] for row in rows]
 
+    def add_workspace(self, workspace_id: str) -> None:
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            with conn:
+                conn.execute("""
+                    INSERT INTO logged_events (
+                        workspace_id,
+                        first_name,
+                        last_name,
+                        information
+                    )
+                    VALUES (?, NULL, NULL, '{}')
+                """, (workspace_id,))
+
     def retrieve(
         self,
         workspace_id: str,
