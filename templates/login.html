@@ -50,14 +50,14 @@
             font-weight: 600;
         }
 
-        select, button {
+        select, input, button {
             width: 100%;
             padding: 14px;
             border-radius: 8px;
             font-size: 15px;
         }
 
-        select {
+        select, input {
             border: 1px solid #d4d4d4;
             background: white;
         }
@@ -78,6 +78,41 @@
             opacity: 0.5;
             cursor: not-allowed;
         }
+
+        .secondary-button {
+            background: transparent;
+            color: #783c49;
+            border: 1px solid #783c49;
+            margin-top: 12px;
+        }
+
+        .secondary-button:hover {
+            background: #faf5f6;
+        }
+
+        .divider {
+            height: 1px;
+            background: #e5e5e5;
+            margin: 24px 0 12px;
+        }
+
+        .message {
+            margin-top: 16px;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .error {
+            color: #b91c1c;
+        }
+
+        .success {
+            color: #15803d;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
     </style>
 </head>
 
@@ -86,37 +121,184 @@
     <div class="login-card">
 
         <h1>Winery Assistant</h1>
-        <p>Select your workspace to continue.</p>
 
-        <form method="POST"
-              action="{{ url_for('login') }}">
+        <!-- Login -->
+        <div id="login-section">
 
-            <label for="workspace_id">Workspace</label>
+            <p>Select your workspace to continue.</p>
 
-            <select id="workspace_id"
-                    name="workspace_id"
-                    required>
+            <form method="POST"
+                  action="{{ url_for('login') }}">
 
-                <option value="" disabled selected>
-                    Choose a workspace
-                </option>
+                <label for="workspace_id">Workspace</label>
 
-                {% for workspace_id in workspaces %}
-                    <option value="{{ workspace_id }}">
-                        {{ workspace_id }}
+                <select id="workspace_id"
+                        name="workspace_id"
+                        required>
+
+                    <option value="" disabled selected>
+                        Choose a workspace
                     </option>
-                {% endfor %}
 
-            </select>
+                    {% for workspace_id in workspaces %}
+                        <option value="{{ workspace_id }}">
+                            {{ workspace_id }}
+                        </option>
+                    {% endfor %}
 
-            <button type="submit"
-                    {% if not workspaces %}disabled{% endif %}>
-                Continue
+                </select>
+
+                <button id="login-button"
+                        type="submit"
+                        {% if not workspaces %}disabled{% endif %}>
+                    Continue
+                </button>
+
+            </form>
+
+            <div class="divider"></div>
+
+            <button type="button"
+                    class="secondary-button"
+                    onclick="toggleRegistration(true)">
+                Register Workspace
             </button>
 
-        </form>
+        </div>
+
+        <!-- Workspace Registration -->
+        <div id="register-section" hidden>
+
+            <p>Create a new workspace to get started.</p>
+
+            <form id="register-form">
+
+                <label for="new_workspace_id">
+                    Workspace Name
+                </label>
+
+                <input type="text"
+                       id="new_workspace_id"
+                       name="workspace_id"
+                       placeholder="Enter workspace name"
+                       autocomplete="off"
+                       required>
+
+                <button id="register-button" type="submit">
+                    Create Workspace
+                </button>
+
+            </form>
+
+            <button type="button"
+                    class="secondary-button"
+                    onclick="toggleRegistration(false)">
+                Back to Login
+            </button>
+
+        </div>
+
+        <div id="message"
+             class="message"
+             role="status"
+             aria-live="polite"
+             hidden>
+        </div>
 
     </div>
+
+    <script>
+        const loginSection = document.getElementById('login-section');
+        const registerSection = document.getElementById('register-section');
+        const registerForm = document.getElementById('register-form');
+        const registerButton = document.getElementById('register-button');
+        const loginButton = document.getElementById('login-button');
+        const workspaceSelect = document.getElementById('workspace_id');
+        const workspaceInput = document.getElementById('new_workspace_id');
+        const message = document.getElementById('message');
+
+        function toggleRegistration(showRegistration) {
+            loginSection.hidden = showRegistration;
+            registerSection.hidden = !showRegistration;
+            message.hidden = true;
+
+            if (showRegistration) {
+                workspaceInput.focus();
+            }
+        }
+
+        function showMessage(text, type) {
+            message.textContent = text;
+            message.className = `message ${type}`;
+            message.hidden = false;
+        }
+
+        registerForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const workspace_id = workspaceInput.value.trim();
+
+            if (!workspace_id) {
+                showMessage('Please enter a workspace name.', 'error');
+                return;
+            }
+
+            registerButton.disabled = true;
+            registerButton.textContent = 'Creating Workspace...';
+            message.hidden = true;
+
+            try {
+                const response = await fetch('/api/workspaces', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        workspace_id: workspace_id
+                    })
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.error || 'Failed to create workspace.'
+                    );
+                }
+
+                const createdId = data.workspace_id || workspace_id;
+
+                // Add the new workspace to the login dropdown.
+                const exists = Array.from(workspaceSelect.options)
+                    .some(option => option.value === createdId);
+
+                if (!exists) {
+                    workspaceSelect.add(
+                        new Option(createdId, createdId)
+                    );
+                }
+
+                // Automatically select the newly created workspace.
+                workspaceSelect.value = createdId;
+                loginButton.disabled = false;
+
+                registerForm.reset();
+                toggleRegistration(false);
+
+                showMessage(
+                    `Workspace "${createdId}" created successfully.`,
+                    'success'
+                );
+
+            } catch (error) {
+                showMessage(error.message, 'error');
+
+            } finally {
+                registerButton.disabled = false;
+                registerButton.textContent = 'Create Workspace';
+            }
+        });
+    </script>
 
 </body>
 </html>
