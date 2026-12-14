@@ -49,8 +49,8 @@ def sql_literal(value):
     raise TypeError("Unsupported SQL value type")
 
 DEFAULT_DB = str(Path(__file__).with_name('winery_demo.sqlite'))
-TOOLS = [
- {
+
+LOG_INFORMATION_TOOL = {
             'type': 'function', 'name': 'log_information_for_customer',
             'description': 'Log information for the customer.',
             'parameters': {
@@ -68,7 +68,9 @@ TOOLS = [
                 'required': ["first_name", "last_name", "information"]
             },
             'strict': False,
-    }, {
+    }
+
+RETRIEVE_INFORMATION_TOOL = {
         'type': 'function', 'name': 'retrieve_information_for_customer',
         'description': 'Retrieve information for the customer.',
         'parameters': {
@@ -81,20 +83,27 @@ TOOLS = [
             'required': ["first_name", "last_name"]
         },
         'strict': True,
-    }, {
-        'type': 'function', 'name': 'get_wine_facts',
-        'description': 'Get information on wine.',
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'wine_name': {'type': 'string', 'description': 'Name of Wine'}
-            },
-            'additionalProperties': False,
-            'required': ["wine_name"]
-        },
-        'strict': True,
     }
+
+WINE_FACT_TOOL = {
+    'type': 'function', 'name': 'get_wine_facts',
+    'description': 'Get information on wine.',
+    'parameters': {
+        'type': 'object',
+        'properties': {
+            'wine_name': {'type': 'string', 'description': 'Name of Wine'}
+        },
+        'additionalProperties': False,
+        'required': ["wine_name"]
+    },
+    'strict': True,
+}
+
+TOOLS = [
+    LOG_INFORMATION_TOOL, RETRIEVE_INFORMATION_TOOL, WINE_FACT_TOOL
 ]
+
+
 
 def get_action(tool_name: str) -> dict:
     if tool_name == 'log_information_for_customer':
