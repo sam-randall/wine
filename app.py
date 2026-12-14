@@ -8,7 +8,7 @@ from contextlib import closing
 from dataclasses import asdict
 from pathlib import Path
 from datetime import timedelta
-from database import MessagesDatabase
+from database import MessagesDatabase, WorkspaceTable
 from flask import (
     Flask,
     jsonify,
@@ -23,7 +23,7 @@ from flask import (
 from werkzeug.security import check_password_hash
 from dotenv import load_dotenv
 from winery_eval_agent import answer_query
-from database import CustomerDatabase, LoggedEvent
+from database import CustomerDatabase, LoggedEvent, Workspace
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -33,6 +33,19 @@ app = Flask(__name__)
 
 customer_database = CustomerDatabase()
 messages_database = MessagesDatabase()
+workspace_table = WorkspaceTable()
+
+workspaces = customer_database.retrieve_all()
+keys = set()
+for ws in workspaces:
+    keys.add(ws.workspace_id)
+
+
+
+for key in keys:
+    ws = Workspace("no name", key, {})
+    workspace_table.insert(ws)
+    
 
 
 # ==================================================
@@ -107,10 +120,13 @@ def workspace_auth_token(workspace_id: str) -> str:
     ).hexdigest()
 
 def is_workspace_authenticated(workspace_id: str) -> bool:
+
+    workspaces = workspace_table.get_all()
+    ids = [ws.id for ws in workspaces]
     return (
         isinstance(workspace_id, str)
         and session.get('workspace_id') == workspace_id
-        and workspace_id in customer_database.get_all_workspaces()
+        and workspace_id in ids
     )
 
 
@@ -120,7 +136,8 @@ def is_workspace_authenticated(workspace_id: str) -> bool:
 @app.route('/login', methods=['GET', 'POST'])
 def login():
 
-    workspaces = customer_database.get_all_workspaces()
+    workspaces = workspace_table.get_all()
+    workspaces = [workspace.id for workspace in workspaces]
 
     if request.method == 'POST':
 
@@ -189,7 +206,6 @@ def respond_to_user_query(
         'answer': result.get('answer') if result.get('success') else f"Unable to answer: {result.get('error', 'Unknown error')}",
         'success': result.get('success', False),
         'trace': result.get('trace', []),
-        'sql_queries': result.get('sql_queries', []),
         'tool_calls': result.get('tool_calls', 0),
     }
 
@@ -274,8 +290,11 @@ def chat():
 @app.get('/api/workspaces')
 def get_workspaces():
     # Implementation for retrieving workspaces
+
+    workspaces = workspace_table.get_all()
+    ids = [ws.id for ws in workspaces]
     return jsonify({
-        'workspaces': customer_database.get_all_workspaces()
+        'workspaces': ids
     })
 
 
@@ -293,7 +312,8 @@ def add_workspace():
 
     workspace_id = workspace_id.strip()
 
-    customer_database.add_workspace(workspace_id)
+    ws = Workspace(None, workspace_id, None)
+    workspace_table.insert(ws)
 
     return jsonify({
         'message': 'Workspace created successfully',

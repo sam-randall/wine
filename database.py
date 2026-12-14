@@ -1,7 +1,7 @@
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, Optional, Any
 from openai import OpenAI
-
+from dataclasses import dataclass
 @dataclass
 class LoggedEvent:
     workspace_id: str
@@ -22,11 +22,12 @@ class MessagesDatabase:
 
         with closing(sqlite3.connect(self.db_path)) as conn:
             conn.executescript("""
+
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     workspace_id TEXT NOT NULL,
                     message TEXT NOT NULL,
-                    role TEXT NOT NULL
+                    role TEXT NOT NULL,
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_workspace_id
@@ -98,15 +99,6 @@ class CustomerDatabase:
                     json.dumps(information)
                 ))
 
-    def get_all_workspaces(self) -> List[str]:
-        with closing(sqlite3.connect(self.db_path)) as conn:
-            rows = conn.execute("""
-                SELECT DISTINCT workspace_id
-                FROM logged_events
-            """).fetchall()
-
-        return [row[0] for row in rows]
-
     def add_workspace(self, workspace_id: str) -> None:
         with closing(sqlite3.connect(self.db_path)) as conn:
             with conn:
@@ -144,6 +136,26 @@ class CustomerDatabase:
             for workspace_id, first_name, last_name, information in rows
         ]
 
+    def retrieve_all(
+            self
+        ) -> List[LoggedEvent]:
+            with closing(sqlite3.connect(self.db_path)) as conn:
+                rows = conn.execute("""
+                    SELECT workspace_id, first_name, last_name, information
+                    FROM logged_events
+                    ORDER BY id
+                """).fetchall()
+    
+            return [
+                LoggedEvent(
+                    workspace_id,
+                    first_name,
+                    last_name,
+                    json.loads(information)
+                )
+                for workspace_id, first_name, last_name, information in rows
+            ]
+
 class WineDatabase:
     def __init__(self, facts: str):
         self.facts = facts
@@ -166,4 +178,91 @@ class WineDatabase:
         )
 
         return response.output_text
+
+@dataclass
+class Workspace:
+    company_name: str
+    id: str
+    information: Dict[str, Any]
+
+class WorkspaceTable:
+    def __init__(self):
+        self.rows = []
+        self.columns = ["company_name", "id", "information"]
+
+    def get_all(self):
+        return self.rows
+
+    def insert(self, data: Workspace):
+        self.rows.append(data)
+
+    def get_columns(self):
+        return self.columns
+
+    def get_company_name(self, workspace_id: str):
+        id_map = {}
+        for row in self.get_all():
+            id_map[row.id] = row.company_name
+        
+        return id_map.get(workspace_id)
+
+@dataclass
+class User:
+    workspace_ids: List[str]
+    first_name: str
+    last_name: str
+    display_name: str
+    email: str
+    birthday: str
+
+
+@dataclass
+class GuestProfile:
+    first_name: str
+    last_name: str
+    title: str
+    birthday: str
+    wine_preferences: str
+    most_recent_purchases: str
+    number_of_visits_to_winery: int
+
+
+class UserTable:
+    def __init__(self):
+        self.data = []
+
+    def get_rows(self):
+        return self.data
+
+    def add_user(self, user: User):
+        self.data.append(user)
+
+if __name__ == "__main__":
+    wt = WorkspaceTable()
+    workspace1 = Workspace("Apple", "apple", {})
+    workspace2 = Workspace("Dell", "dell", {})
+    wt.insert(workspace1)
+    wt.insert(workspace2)
+    print(wt.get_all())
+
+
+    sam_user = User(
+        ['apple'], "Sam", "Randall", "Sam Randall", "sam.randall5@gmail.com", "03151997"
+    )
+
+    shreya_user = User(
+        ['dell'], "Shreya", "Narayan", "Shreya Narayan", "shreyanarayan@gmail.com", "08241999"
+    )
+
+
+    ut = UserTable()
+    ut.add_user(sam_user)
+    ut.add_user(shreya_user)
+    print(ut.get_rows())
+
+
+    for element in ut.get_rows():
+        
+        company_names = [wt.get_company_name(workspace_id) for workspace_id in element.workspace_ids]
+        print(element, company_names)
 

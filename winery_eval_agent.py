@@ -19,12 +19,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from openai import OpenAI
-from database import CustomerDatabase, WineDatabase, LoggedEvent, MessagesDatabase
+from database import CustomerDatabase, WineDatabase, LoggedEvent, MessagesDatabase, WorkspaceTable
 
 
 customer_database = CustomerDatabase()
 messages_database = MessagesDatabase()
-
 wine_database = WineDatabase('')
 
 def sql_literal(value):
@@ -188,7 +187,6 @@ def answer_query(question: str,
             if not calls:
                 return {
                     'question': question, 'answer': response.output_text,
-                    'sql_queries': [x['sql'] for x in trace if x['tool'] == 'execute_sql'],
                     'tool_calls': len(trace), 'trace': trace, 'success': True, 'error': None,
                 }
             for call in calls:
@@ -205,7 +203,6 @@ def answer_query(question: str,
         error = f'{type(exc).__name__}: {exc}'
     return {
         'question': question, 'answer': None,
-        'sql_queries': [x['sql'] for x in trace if x['tool'] == 'execute_sql'],
         'tool_calls': len(trace), 'trace': trace, 'success': False, 'error': error,
     }
 
