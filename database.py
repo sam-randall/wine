@@ -22,12 +22,11 @@ class MessagesDatabase:
 
         with closing(sqlite3.connect(self.db_path)) as conn:
             conn.executescript("""
-
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     workspace_id TEXT NOT NULL,
                     message TEXT NOT NULL,
-                    role TEXT NOT NULL,
+                    role TEXT NOT NULL
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_workspace_id
@@ -225,7 +224,6 @@ class GuestProfile:
     wine_preferences: str
     most_recent_purchases: str
     number_of_visits_to_winery: int
-
 
 class UserTable:
     def __init__(self):
