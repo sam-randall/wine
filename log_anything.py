@@ -10,6 +10,7 @@ from typing import Dict, List
 from fastapi import FastAPI
 from pydantic import BaseModel
 from datetime import datetime
+from sqlmodel import SQLModel, Field
 
 # Initialize FastAPI
 app = FastAPI(
@@ -46,10 +47,10 @@ class FactStore(BaseModel):
     profile_fact_relationships: List[ProfileFactRelationship] = []
     relationships: List[Relation] = []
 
-def extract(text):
+def extract(text) -> FactStore:
     client = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
     prompt = f"""
-    You are a helpful assistant that extracts structured information from unstructured text. Parse the user query into facts about different people, and include any relationships between the people.
+    Your job is to extract structured information from unstructured text (specifically identify facts about different people). Parse the user query into facts about different people, and include any relationships between the people.
     Extract facts about people. In the text, you might have multiple Profiles and for each profile you might have multiple facts. Each fact should be represented as a key-value pair. 
     Only include information that is explicitly stated in the text. Do not infer or assume any information that is not present in the text.
     """
@@ -107,6 +108,9 @@ class GraphDatabase:
 
         return response
 
+    def get_all_facts(self):
+        return self.facts
+
 
 @app.get("/")
 async def home():
@@ -138,11 +142,363 @@ async def get_graph():
     }
 
 
+
+from collections import defaultdict
+from html import escape
+import json
+
+
+def generate_profile_html(profile_fact_relationships):
+    """
+    Generate a standalone HTML visualization from a list of
+    ProfileFactRelationship objects.
+
+    Expected schema:
+        relationship.profile.first_name
+        relationship.profile.last_name
+        relationship.profile.identifier
+        relationship.profile.title
+        relationship.fact.key
+        relationship.fact.value
+    """
+
+    profiles = defaultdict(lambda: {
+        "profile": None,
+        "facts": []
+    })
+
+    for relationship in profile_fact_relationships:
+        profile = relationship.profile
+        fact = relationship.fact
+
+        profile_key = (
+            getattr(profile, "identifier", None)
+            or f"{profile.first_name} {profile.last_name}"
+        )
+
+        profiles[profile_key]["profile"] = profile
+        profiles[profile_key]["facts"].append({
+            "key": fact.key,
+            "value": fact.value
+        })
+
+    colors = [
+        "#6366f1", "#0891b2", "#059669",
+        "#d97706", "#db2777", "#7c3aed"
+    ]
+
+    cards = []
+
+    for index, (identifier, data) in enumerate(profiles.items()):
+        profile = data["profile"]
+        facts = data["facts"]
+
+        first_name = getattr(profile, "first_name", "") or ""
+        last_name = getattr(profile, "last_name", "") or ""
+        title = getattr(profile, "title", "") or ""
+
+        name = f"{first_name} {last_name}".strip() or identifier
+        color = colors[index % len(colors)]
+
+        fact_html = "".join(
+            f"""
+            <div class="fact">
+                <div class="fact-key">{escape(str(f['key']))}</div>
+                <div class="fact-value">{escape(str(f['value']))}</div>
+            </div>
+            """
+            for f in facts
+        )
+
+        cards.append(f"""
+        <article class="profile-card"
+                 style="--accent: {color}"
+                 data-search="{escape(
+                     (name + ' ' + str(identifier) + ' ' +
+                      ' '.join(str(f['key']) + ' ' + str(f['value'])
+                               for f in facts)).lower(),
+                     quote=True
+                 )}">
+
+            <div class="profile-header">
+                <div class="avatar">
+                    {escape(first_name[:1].upper() or "?")}
+                </div>
+                <div>
+                    <h2>{escape(name)}</h2>
+                    <div class="identifier">
+                        {escape(str(identifier))}
+                    </div>
+                    {f'<div class="title">{escape(title)}</div>' if title else ''}
+                </div>
+            </div>
+
+            <div class="facts-heading">
+                ASSOCIATED FACTS
+                <span>{len(facts)}</span>
+            </div>
+
+            <div class="facts">
+                {fact_html}
+            </div>
+
+        </article>
+        """)
+
+    cards_html = "\n".join(cards)
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Profile Facts Visualization</title>
+
+<style>
+* {{
+    box-sizing: border-box;
+}}
+
+body {{
+    margin: 0;
+    padding: 40px 24px;
+    background: #f4f6fb;
+    color: #1e293b;
+    font-family: Inter, -apple-system, BlinkMacSystemFont,
+                 "Segoe UI", sans-serif;
+}}
+
+.container {{
+    max-width: 1100px;
+    margin: auto;
+}}
+
+h1 {{
+    font-size: 30px;
+    margin-bottom: 8px;
+    letter-spacing: -0.8px;
+}}
+
+.subtitle {{
+    color: #64748b;
+    margin-bottom: 30px;
+}}
+
+.toolbar {{
+    display: flex;
+    gap: 12px;
+    margin-bottom: 25px;
+    align-items: center;
+}}
+
+input {{
+    flex: 1;
+    padding: 13px 16px;
+    border: 1px solid #dbe2ed;
+    border-radius: 10px;
+    font-size: 14px;
+    outline: none;
+    background: white;
+}}
+
+input:focus {{
+    border-color: #6366f1;
+}}
+
+.stats {{
+    color: #64748b;
+    font-size: 13px;
+    white-space: nowrap;
+}}
+
+.profiles {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 22px;
+}}
+
+.profile-card {{
+    background: white;
+    border: 1px solid #e5eaf2;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.035);
+    border-top: 4px solid var(--accent);
+    transition: transform 0.2s, box-shadow 0.2s;
+}}
+
+.profile-card:hover {{
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+}}
+
+.profile-header {{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 25px;
+}}
+
+.avatar {{
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--accent) 13%, white);
+    color: var(--accent);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 22px;
+    font-weight: 700;
+}}
+
+h2 {{
+    margin: 0 0 5px;
+    font-size: 19px;
+}}
+
+.identifier {{
+    color: #94a3b8;
+    font-size: 12px;
+}}
+
+.title {{
+    color: #64748b;
+    font-size: 12px;
+    margin-top: 4px;
+}}
+
+.facts-heading {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+}}
+
+.facts-heading span {{
+    background: #f1f5f9;
+    padding: 4px 9px;
+    border-radius: 20px;
+    color: #475569;
+}}
+
+.fact {{
+    padding: 13px 0;
+    border-top: 1px solid #f1f5f9;
+}}
+
+.fact-key {{
+    color: #64748b;
+    font-size: 12px;
+    margin-bottom: 5px;
+}}
+
+.fact-value {{
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+}}
+
+.empty {{
+    display: none;
+    text-align: center;
+    padding: 50px;
+    color: #94a3b8;
+}}
+
+@media(max-width: 600px) {{
+    body {{
+        padding: 25px 15px;
+    }}
+
+    .toolbar {{
+        flex-direction: column;
+        align-items: stretch;
+    }}
+}}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Profile Intelligence</h1>
+    <div class="subtitle">
+        People, preferences and relationship-associated facts
+    </div>
+
+    <div class="toolbar">
+        <input
+            type="search"
+            id="search"
+            placeholder="Search profiles, facts or values..."
+        >
+        <div class="stats">
+            {len(profiles)} profiles ·
+            {sum(len(p["facts"]) for p in profiles.values())} facts
+        </div>
+    </div>
+
+    <div class="profiles" id="profiles">
+        {cards_html}
+    </div>
+
+    <div class="empty" id="empty">
+        No matching profiles found.
+    </div>
+
+</div>
+
+<script>
+const search = document.getElementById("search");
+const cards = document.querySelectorAll(".profile-card");
+const empty = document.getElementById("empty");
+
+search.addEventListener("input", () => {{
+    const query = search.value.toLowerCase().trim();
+    let visible = 0;
+
+    cards.forEach(card => {{
+        const matches = card.dataset.search.includes(query);
+        card.style.display = matches ? "" : "none";
+        if (matches) visible++;
+    }});
+
+    empty.style.display = visible ? "none" : "block";
+}});
+</script>
+
+</body>
+</html>
+"""
+
+
+
+
+
 def main():
     text = "Mr Randall preferes white wine to red. He was born in 1997. He has visited the winery 3 times and has purchased Chardonnay and Sauvignon Blanc. He usually goes to wineries with his wife and family. He likes to go to wineries about once a month. His, brother Avi, preferes red."
     
     gd = GraphDatabase()
     gd.ingest(text)
+
+    response = gd.profile_fact_relationships
+    print(response)
+
+    # Generate HTML
+    html = generate_profile_html(response)
+
+    # Save to file
+    with open("profile_visualization.html", "w", encoding="utf-8") as f:
+        f.write(html)
+
+    print("Generated profile_visualization.html")
 
 if __name__ == "__main__":
     main()
