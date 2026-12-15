@@ -7,6 +7,17 @@ from pathlib import Path
 from pydantic import BaseModel
 from typing import Dict, List
 
+from fastapi import FastAPI
+from pydantic import BaseModel
+from datetime import datetime
+
+# Initialize FastAPI
+app = FastAPI(
+    title="My POST API",
+    description="A simple API running on Uvicorn",
+    version="1.0.0"
+)
+
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / '.env')
 
@@ -23,8 +34,8 @@ class Profile(BaseModel):
 
 class Relation(BaseModel):
     relation_type: str
-    profile_src_id: Profile  
-    profile_dest_id: Profile 
+    profile_src: Profile  
+    profile_dest: Profile 
 
 
 class ProfileFactRelationship(BaseModel):
@@ -84,18 +95,54 @@ class GraphDatabase:
     def add_profile_fact_relationship(self, profile_fact_relationship: ProfileFactRelationship):
         self.profile_fact_relationships.append(profile_fact_relationship)
 
+    def ingest(self, text):
+        response = extract(text)
+        for profile in response.profile_fact_relationships:
+            self.add_profile(profile.profile)
+            self.add_fact(profile.fact)
+            self.add_profile_fact_relationship(profile)
+
+        for relationship in response.relationships:
+            self.add_relationship(relationship)
+
+        return response
+
+
+@app.get("/")
+async def home():
+    return {"status": "API is running"}
+
+
+class IngestInput(BaseModel):
+    text: str
+
+gd = GraphDatabase()
+
+@app.post("/ingest")
+async def ingest(data: IngestInput):
+    resp = gd.ingest(data.text)
+    return {
+        "status": "success",
+        "text": data.text,
+        "timestamp": datetime.now().isoformat(),
+        "response": resp
+    }
+
+@app.get("/get-graph")
+async def get_graph():
+    return {
+        "profiles": gd.profiles,
+        "facts": gd.facts,
+        "relationships": gd.relationships,
+        "profile_fact_relationships": gd.profile_fact_relationships
+    }
+
+
 def main():
     text = "Mr Randall preferes white wine to red. He was born in 1997. He has visited the winery 3 times and has purchased Chardonnay and Sauvignon Blanc. He usually goes to wineries with his wife and family. He likes to go to wineries about once a month. His, brother Avi, preferes red."
-    response = extract(text)
-
+    
     gd = GraphDatabase()
-    for profile in response.profile_fact_relationships:
-        gd.add_profile(profile.profile)
-        gd.add_fact(profile.fact)
-        gd.add_profile_fact_relationship(profile)
-
-    for relationship in response.relationships:
-        gd.add_relationship(relationship)
+    gd.ingest(text)
 
 if __name__ == "__main__":
     main()
