@@ -27,12 +27,12 @@ class Relation(BaseModel):
     profile_dest_id: Profile 
 
 
-class PersonFactRelationship(BaseModel):
+class ProfileFactRelationship(BaseModel):
     profile: Profile
     fact: ProfileAssociatedFact
 
 class FactStore(BaseModel):
-    person_fact_relationships: List[PersonFactRelationship] = []
+    profile_fact_relationships: List[ProfileFactRelationship] = []
     relationships: List[Relation] = []
 
 def extract(text):
@@ -58,23 +58,44 @@ def extract(text):
     parsed = response.output_parsed
     return parsed
 
-class FactTable:
+# Core Idea for the product
+# Take in user queries and extract relationships between people and facts about them.
+# Building a knowledge graph. 
+# Tables: Profile, Fact, Relationship, ProfileFactRelationship
+# Table
+
+
+class GraphDatabase:
     def __init__(self):
-        self.rows = []
-        self.columns = ["profile", "other_information"]
+        self.profiles = []
+        self.facts = []
+        self.relationships = []
+        self.profile_fact_relationships = []
 
-    def write(self, data: PersonFactRelationship):
-        self.rows.append(data)
+    def add_profile(self, profile: Profile):
+        self.profiles.append(profile)
 
+    def add_fact(self, fact: ProfileAssociatedFact):
+        self.facts.append(fact)
 
+    def add_relationship(self, relationship: Relation):
+        self.relationships.append(relationship)
+
+    def add_profile_fact_relationship(self, profile_fact_relationship: ProfileFactRelationship):
+        self.profile_fact_relationships.append(profile_fact_relationship)
 
 def main():
     text = "Mr Randall preferes white wine to red. He was born in 1997. He has visited the winery 3 times and has purchased Chardonnay and Sauvignon Blanc. He usually goes to wineries with his wife and family. He likes to go to wineries about once a month. His, brother Avi, preferes red."
     response = extract(text)
 
-    ft = FactTable()
-    for i, fact in enumerate(response.person_fact_relationships):
-        ft.write(fact)
+    gd = GraphDatabase()
+    for profile in response.profile_fact_relationships:
+        gd.add_profile(profile.profile)
+        gd.add_fact(profile.fact)
+        gd.add_profile_fact_relationship(profile)
+
+    for relationship in response.relationships:
+        gd.add_relationship(relationship)
 
 if __name__ == "__main__":
     main()
