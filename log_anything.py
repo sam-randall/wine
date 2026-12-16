@@ -4,6 +4,7 @@ from openai import OpenAI
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from enum import Enum
 from pydantic import BaseModel
 from typing import Dict, List
 
@@ -11,6 +12,8 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from datetime import datetime
 from sqlmodel import SQLModel, Field
+from typing import Union
+import pandas as pd
 
 # Initialize FastAPI
 app = FastAPI(
@@ -22,8 +25,13 @@ app = FastAPI(
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / '.env')
 
+class FactKey(Enum):
+    WinePreferences = "WinePreferences"
+    Address = "Address"
+    Email = "Email"
+
 class ProfileAssociatedFact(BaseModel):
-    key: str
+    key: Union[str, FactKey]
     value: str
 
 
@@ -42,6 +50,7 @@ class Relation(BaseModel):
 class ProfileFactRelationship(BaseModel):
     profile: Profile
     fact: ProfileAssociatedFact
+    reference_text: str
 
 class FactStore(BaseModel):
     profile_fact_relationships: List[ProfileFactRelationship] = []
@@ -483,13 +492,48 @@ search.addEventListener("input", () => {{
 
 
 def main():
-    text = "Mr Randall preferes white wine to red. He was born in 1997. He has visited the winery 3 times and has purchased Chardonnay and Sauvignon Blanc. He usually goes to wineries with his wife and family. He likes to go to wineries about once a month. His, brother Avi, preferes red."
-    
+    text = "Mr Randall preferes white wine to red. Sam Radall lives in Menlo Park. He was born in 1997. He has visited the winery 3 times and has purchased Chardonnay and Sauvignon Blanc. He usually goes to wineries with his wife and family. He likes to go to wineries about once a month. His, brother Avi, preferes red."
+
+
+    texts = [
+        "Sam Randall likes red wine.",
+        "Isabelle likes Cabernet Sauvignon.",
+        "Isabelle lives in Menlo Park.",
+        "Sam has lived in Menlo Park for 6 years. He now lives in Minnesota.",
+        "Sam's birthyear is 1997"
+    ]
     gd = GraphDatabase()
-    gd.ingest(text)
+
+    for t in texts:
+        gd.ingest(t)
 
     response = gd.profile_fact_relationships
     print(response)
+
+    rows = []
+    for profile in response:
+        d = {
+            "first_name": profile.profile.first_name,
+            "last_name": profile.profile.last_name,
+            "reference_text": profile.reference_text
+        }
+
+        if profile.fact.key == FactKey.Address.value:
+            d["address"] = profile.fact.value
+        elif profile.fact.key == FactKey.Email.value:
+            d['email'] = profile.fact.value
+        elif profile.fact.key == FactKey.WinePreferences.value:
+            d['Wine Preferences'] = profile.fact.value
+        else:
+            d['other_information'] = {profile.fact.key: profile.fact.value}
+
+        rows.append(d)
+
+    df = pd.DataFrame(rows)
+    print(df)
+
+    df.to_csv("out.csv")
+
 
     # Generate HTML
     html = generate_profile_html(response)
