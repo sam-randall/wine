@@ -6,12 +6,11 @@ from dotenv import load_dotenv
 from pathlib import Path
 from enum import Enum
 from pydantic import BaseModel
-from typing import Dict, List
+from typing import List
 
 from fastapi import FastAPI
 from pydantic import BaseModel
 from datetime import datetime
-from sqlmodel import SQLModel, Field
 from typing import Union
 import pandas as pd
 
