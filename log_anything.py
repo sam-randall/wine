@@ -58,10 +58,16 @@ class FactStore(BaseModel):
 
 def extract(text) -> FactStore:
     client = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
+
+    keys_guidelines = """
+    Only use the "Address" key in ProfileAssociatedFact if what is provided is a **current** address. Otherwise use another field to represent that information. Do not leave out that information.
+    """
+
     prompt = f"""
-    Your job is to extract structured information from unstructured text (specifically identify facts about different people). Parse the user query into facts about different people, and include any relationships between the people.
-    Extract facts about people. In the text, you might have multiple Profiles and for each profile you might have multiple facts. Each fact should be represented as a key-value pair. 
-    Only include information that is explicitly stated in the text. Do not infer or assume any information that is not present in the text.
+    Your job is to extract structured information from unstructured text (specifically identify facts about different people). Parse the user query into facts about different people.
+    Extract facts about people. Each fact should be represented as a key-value pair. 
+    {keys_guidelines}
+    Only include information that is explicitly stated in the text. Include all of the information that is in the text. Do not infer or assume any information that is not present in the text.
     """
 
     messages = [
@@ -152,6 +158,7 @@ class GraphDatabase:
         df = pd.DataFrame(rows)
 
         df.to_csv(filename)
+        print(df)
 
         return CSVFile(filename)
 
@@ -534,7 +541,7 @@ def main():
         "Sam Randall likes red wine.",
         "Isabelle likes Cabernet Sauvignon.",
         "Isabelle lives in Menlo Park.",
-        "Sam has lived in Menlo Park for 6 years. He now lives in Minnesota.",
+        "Sam lived in Menlo Park for 6 years. He now lives in Minnesota.",
         "Sam's birthyear is 1997"
     ]
     gd = GraphDatabase()
