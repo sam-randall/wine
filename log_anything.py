@@ -162,6 +162,9 @@ class GraphDatabase:
         return CSVFile(filename)
 
 
+
+
+
 @app.get("/")
 async def home():
     return {"status": "API is running"}
@@ -190,6 +193,83 @@ async def get_graph():
         "relationships": gd.relationships,
         "profile_fact_relationships": gd.profile_fact_relationships
     }
+
+
+
+import os
+import tempfile
+import pandas as pd
+
+from fastapi import UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
+
+# Import your GraphDatabase class
+# from your_module import GraphDatabase
+
+
+@app.post("/ingest-csv")
+async def ingest_csv(file: UploadFile = File(...)):
+
+    if not file.filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a CSV file."
+        )
+
+    try:
+        # Read uploaded CSV
+        df = pd.read_csv(file.file)
+
+        if "text" not in df.columns:
+            raise HTTPException(
+                status_code=400,
+                detail="CSV must contain a 'text' column."
+            )
+
+        # Create a fresh graph database
+        gd = GraphDatabase()
+
+        # Ingest every text entry
+        texts = df["text"].dropna().astype(str).tolist()
+
+        for i, text in enumerate(texts):
+            if text.strip():
+                print(f"Ingesting {i + 1}/{len(texts)}")
+                gd.ingest(text)
+
+        # Create temporary output CSV
+        temp = tempfile.NamedTemporaryFile(
+            suffix=".csv",
+            delete=False
+        )
+        output_path = temp.name
+        temp.close()
+
+        # Export accumulated facts and relationships
+        gd.export_profile_fact_relationships(output_path)
+
+        # Return downloadable CSV and clean up afterward
+        return FileResponse(
+            path=output_path,
+            filename="ingested_profiles.csv",
+            media_type="text/csv",
+            background=BackgroundTask(
+                lambda: os.unlink(output_path)
+            )
+        )
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"CSV ingestion failed: {str(e)}"
+        )
+
+    finally:
+        await file.close()
 
 
 
