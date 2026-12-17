@@ -85,6 +85,13 @@ def extract(text) -> FactStore:
 # Tables: Profile, Fact, Relationship, ProfileFactRelationship
 # Table
 
+class CSVFile:
+    def __init__(self, filename):
+        self.filename = filename
+
+    def upload_to_google_sheets(self, address):
+        pass
+
 
 class GraphDatabase:
     def __init__(self):
@@ -119,6 +126,34 @@ class GraphDatabase:
 
     def get_all_facts(self):
         return self.facts
+
+    def export_profile_fact_relationships(self, filename):
+        response = self.profile_fact_relationships
+    
+        rows = []
+        for profile in response:
+            d = {
+                "first_name": profile.profile.first_name,
+                "last_name": profile.profile.last_name,
+                "reference_text": profile.reference_text
+            }
+    
+            if profile.fact.key == FactKey.Address.value:
+                d["address"] = profile.fact.value
+            elif profile.fact.key == FactKey.Email.value:
+                d['email'] = profile.fact.value
+            elif profile.fact.key == FactKey.WinePreferences.value:
+                d['Wine Preferences'] = profile.fact.value
+            else:
+                d['other_information'] = {profile.fact.key: profile.fact.value}
+    
+            rows.append(d)
+    
+        df = pd.DataFrame(rows)
+
+        df.to_csv(filename)
+
+        return CSVFile(filename)
 
 
 @app.get("/")
@@ -507,36 +542,10 @@ def main():
     for t in texts:
         gd.ingest(t)
 
-    response = gd.profile_fact_relationships
-    print(response)
-
-    rows = []
-    for profile in response:
-        d = {
-            "first_name": profile.profile.first_name,
-            "last_name": profile.profile.last_name,
-            "reference_text": profile.reference_text
-        }
-
-        if profile.fact.key == FactKey.Address.value:
-            d["address"] = profile.fact.value
-        elif profile.fact.key == FactKey.Email.value:
-            d['email'] = profile.fact.value
-        elif profile.fact.key == FactKey.WinePreferences.value:
-            d['Wine Preferences'] = profile.fact.value
-        else:
-            d['other_information'] = {profile.fact.key: profile.fact.value}
-
-        rows.append(d)
-
-    df = pd.DataFrame(rows)
-    print(df)
-
-    df.to_csv("out.csv")
-
+    response = gd.export_profile_fact_relationships("test.csv")
 
     # Generate HTML
-    html = generate_profile_html(response)
+    html = generate_profile_html(gd.profile_fact_relationships)
 
     # Save to file
     with open("profile_visualization.html", "w", encoding="utf-8") as f:
