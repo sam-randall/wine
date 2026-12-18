@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from pathlib import Path
 from enum import Enum
 from pydantic import BaseModel
+from fastapi.responses import HTMLResponse
 from typing import List
 
 from fastapi import FastAPI
