@@ -10,9 +10,11 @@ from typing import List
 
 from fastapi import FastAPI
 from pydantic import BaseModel
+from db_classes import FactDB, ProfileDB, ProfileFactRelationshipDB
 from datetime import datetime
 from typing import Union
 import pandas as pd
+from sqlmodel import SQLModel, create_engine
 
 # Initialize FastAPI
 app = FastAPI(
@@ -37,7 +39,6 @@ class ProfileAssociatedFact(BaseModel):
 class Profile(BaseModel):
     first_name: str
     last_name: str
-    identifier: str
     title: str
 
 class Relation(BaseModel):
@@ -97,25 +98,96 @@ class CSVFile:
     def upload_to_google_sheets(self, address):
         pass
 
+from sqlmodel import Session, select
+
 
 class GraphDatabase:
-    def __init__(self):
-        self.profiles = []
-        self.facts = []
-        self.relationships = []
-        self.profile_fact_relationships = []
+
+    def __init__(self, database_url="sqlite:////var/data/graph.db"):
+        Path("/var/data").mkdir(parents=True, exist_ok=True)
+
+
+        db_path = Path("/var/data/graph.db")
+
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Delete existing database
+        if db_path.exists():
+            db_path.unlink()
+
+        self.engine = create_engine(
+            database_url,
+            echo=False,
+            connect_args={"check_same_thread": False}
+        )
+
+        SQLModel.metadata.create_all(self.engine)
+
+    @property
+    def profile_fact_relationships(self):
+        with Session(self.engine) as session:
+            records = session.exec(
+                select(ProfileFactRelationshipDB)
+            ).all()
+
+            return [
+                ProfileFactRelationship(
+                    profile=Profile(
+                        first_name=record.profile_first_name,
+                        last_name=record.profile_last_name,
+                        title=record.profile_title
+                    ),
+                    fact=ProfileAssociatedFact(
+                        key=record.fact_key,
+                        value=record.fact_value
+                    ),
+                    reference_text=record.reference_text
+                )
+                for record in records
+            ]
 
     def add_profile(self, profile: Profile):
-        self.profiles.append(profile)
+        with Session(self.engine) as session:
+            db_profile = ProfileDB(**profile.model_dump())
+
+            session.add(db_profile)
+            session.commit()
+            session.refresh(db_profile)
+
+            return db_profile
 
     def add_fact(self, fact: ProfileAssociatedFact):
-        self.facts.append(fact)
+        with Session(self.engine) as session:
+            db_fact = FactDB(
+                key=str(fact.key),
+                value=fact.value
+            )
 
-    def add_relationship(self, relationship: Relation):
-        self.relationships.append(relationship)
+            session.add(db_fact)
+            session.commit()
+            session.refresh(db_fact)
 
-    def add_profile_fact_relationship(self, profile_fact_relationship: ProfileFactRelationship):
-        self.profile_fact_relationships.append(profile_fact_relationship)
+            return db_fact
+    def add_profile_fact_relationship(
+        self,
+        relationship: ProfileFactRelationship
+    ):
+        with Session(self.engine) as session:
+
+            db_relationship = ProfileFactRelationshipDB(
+                profile_first_name=relationship.profile.first_name,
+                profile_last_name=relationship.profile.last_name,
+                profile_title=relationship.profile.title,
+                fact_key=str(relationship.fact.key),
+                fact_value=relationship.fact.value,
+                reference_text=relationship.reference_text
+            )
+
+            session.add(db_relationship)
+            session.commit()
+            session.refresh(db_relationship)
+
+            return db_relationship
 
     def ingest(self, text):
         response = extract(text)
@@ -195,81 +267,6 @@ async def get_graph():
     }
 
 
-
-import os
-import tempfile
-import pandas as pd
-
-from fastapi import UploadFile, File, HTTPException
-from fastapi.responses import FileResponse
-from starlette.background import BackgroundTask
-
-# Import your GraphDatabase class
-# from your_module import GraphDatabase
-
-
-@app.post("/ingest-csv")
-async def ingest_csv(file: UploadFile = File(...)):
-
-    if not file.filename.lower().endswith(".csv"):
-        raise HTTPException(
-            status_code=400,
-            detail="Please upload a CSV file."
-        )
-
-    try:
-        # Read uploaded CSV
-        df = pd.read_csv(file.file)
-
-        if "text" not in df.columns:
-            raise HTTPException(
-                status_code=400,
-                detail="CSV must contain a 'text' column."
-            )
-
-        # Create a fresh graph database
-        gd = GraphDatabase()
-
-        # Ingest every text entry
-        texts = df["text"].dropna().astype(str).tolist()
-
-        for i, text in enumerate(texts):
-            if text.strip():
-                print(f"Ingesting {i + 1}/{len(texts)}")
-                gd.ingest(text)
-
-        # Create temporary output CSV
-        temp = tempfile.NamedTemporaryFile(
-            suffix=".csv",
-            delete=False
-        )
-        output_path = temp.name
-        temp.close()
-
-        # Export accumulated facts and relationships
-        gd.export_profile_fact_relationships(output_path)
-
-        # Return downloadable CSV and clean up afterward
-        return FileResponse(
-            path=output_path,
-            filename="ingested_profiles.csv",
-            media_type="text/csv",
-            background=BackgroundTask(
-                lambda: os.unlink(output_path)
-            )
-        )
-
-    except HTTPException:
-        raise
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"CSV ingestion failed: {str(e)}"
-        )
-
-    finally:
-        await file.close()
 
 
 
