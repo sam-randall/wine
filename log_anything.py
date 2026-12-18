@@ -306,10 +306,161 @@ async def ingest_csv(file: UploadFile = File(...)):
         await file.close()
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 async def home():
-    return {"status": "API is running"}
+    return """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>CSV Profile Ingestion</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background: #f4f6f9;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                min-height: 100vh;
+                margin: 0;
+            }
 
+            .container {
+                background: white;
+                padding: 40px;
+                border-radius: 12px;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+                width: 90%;
+                max-width: 450px;
+                text-align: center;
+            }
+
+            h2 { margin-top: 0; }
+
+            input[type="file"] {
+                margin: 25px 0;
+                width: 100%;
+            }
+
+            button {
+                background: #2563eb;
+                color: white;
+                border: none;
+                padding: 12px 25px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-size: 16px;
+                width: 100%;
+            }
+
+            button:disabled {
+                background: #94a3b8;
+                cursor: not-allowed;
+            }
+
+            #status {
+                margin-top: 20px;
+                font-size: 14px;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="container">
+            <h2>Profile CSV Ingestion</h2>
+            <p>Upload a CSV file to extract and process profile information.</p>
+
+            <form id="uploadForm">
+                <input
+                    type="file"
+                    id="csvFile"
+                    accept=".csv,text/csv"
+                    required
+                />
+
+                <button type="submit" id="submitButton">
+                    Upload and Process CSV
+                </button>
+            </form>
+
+            <div id="status"></div>
+        </div>
+
+        <script>
+            const form = document.getElementById("uploadForm");
+            const fileInput = document.getElementById("csvFile");
+            const button = document.getElementById("submitButton");
+            const status = document.getElementById("status");
+
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const file = fileInput.files[0];
+
+                if (!file) {
+                    status.textContent = "Please select a CSV file.";
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append("file", file);
+
+                button.disabled = true;
+                button.textContent = "Processing...";
+                status.textContent = "Uploading and processing your CSV...";
+
+                try {
+                    const response = await fetch("/ingest-csv", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.text();
+                        throw new Error(error || "CSV processing failed.");
+                    }
+
+                    const blob = await response.blob();
+
+                    const disposition = response.headers.get(
+                        "Content-Disposition"
+                    );
+
+                    let filename = "processed_profiles.csv";
+
+                    if (disposition) {
+                        const match = disposition.match(
+                            /filename="?([^";]+)"?/i
+                        );
+
+                        if (match) filename = match[1];
+                    }
+
+                    const url = window.URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+
+                    link.href = url;
+                    link.download = filename;
+
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+
+                    window.URL.revokeObjectURL(url);
+
+                    status.textContent = "Success! Your CSV has been downloaded.";
+
+                } catch (error) {
+                    status.textContent = "Error: " + error.message;
+                } finally {
+                    button.disabled = false;
+                    button.textContent = "Upload and Process CSV";
+                }
+            });
+        </script>
+    </body>
+    </html>
+    """
 
 class IngestInput(BaseModel):
     text: str
