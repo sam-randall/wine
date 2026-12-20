@@ -57,7 +57,7 @@ class FactStore(BaseModel):
     profile_fact_relationships: List[ProfileFactRelationship] = []
     relationships: List[Relation] = []
 
-def extract(text) -> FactStore:
+def extract(text, available_profiles) -> FactStore:
     client = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
 
     keys_guidelines = """
@@ -192,8 +192,8 @@ class GraphDatabase:
 
             return db_relationship
 
-    def ingest(self, text):
-        response = extract(text)
+    def ingest(self, text, available_profiles):
+        response = extract(text, available_profiles)
         for profile in response.profile_fact_relationships:
             self.add_profile(profile.profile)
             self.add_fact(profile.fact)
@@ -203,6 +203,20 @@ class GraphDatabase:
             self.add_relationship(relationship)
 
         return response
+
+    def add_relationship(self, r):
+        pass
+
+    def get_profiles(self) -> list[tuple[str, str]]:
+        with Session(self.engine) as session:
+            db_relationships = session.exec(
+                select(ProfileFactRelationshipDB)
+            ).all()
+
+            return [
+                (relationship.profile_first_name, relationship.profile_last_name)
+                for relationship in db_relationships
+            ] 
 
     def get_all_facts(self):
         return self.facts
@@ -472,7 +486,8 @@ gd = GraphDatabase()
 
 @app.post("/ingest")
 async def ingest(data: IngestInput):
-    resp = gd.ingest(data.text)
+    profiles = gd.get_profiles()
+    resp = gd.ingest(data.text, available_profiles = profiles)
     return {
         "status": "success",
         "text": data.text,
