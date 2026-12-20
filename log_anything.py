@@ -287,7 +287,7 @@ async def ingest_csv(file: UploadFile = File(...)):
         for i, text in enumerate(texts):
             if text.strip():
                 print(f"Ingesting {i + 1}/{len(texts)}")
-                gd.ingest(text)
+                gd.ingest(text, {})
 
         # Create temporary output CSV
         temp = tempfile.NamedTemporaryFile(
