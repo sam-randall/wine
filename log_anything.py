@@ -104,7 +104,7 @@ from sqlmodel import Session, select
 
 class GraphDatabase:
 
-    def __init__(self, database_url="sqlite:////var/data/graph.db"):
+    def __init__(self, database_url="sqlite:////var/data/graph.db", with_empty_database: bool = True):
         Path("/var/data").mkdir(parents=True, exist_ok=True)
 
 
@@ -113,8 +113,10 @@ class GraphDatabase:
         db_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Delete existing database
-        if db_path.exists():
-            db_path.unlink()
+
+        if with_empty_database:
+            if db_path.exists():
+                db_path.unlink()
 
         self.engine = create_engine(
             database_url,
