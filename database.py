@@ -4,6 +4,7 @@ from openai import OpenAI
 from dataclasses import dataclass
 import csv 
 import io
+from pathlib import Path
 from sqlmodel import SQLModel, Field
 
 @dataclass
@@ -208,8 +209,8 @@ class GuestDBModel(SQLModel, table=True):
     __tablename__ = "guests"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    first_name: str
-    last_name: str
+    first_name: Optional[str]
+    last_name: Optional[str]
     title: str
     email: str
     workspace_id: str = Field(index=True)
@@ -225,6 +226,11 @@ class GuestDatabase:
             if database_url.startswith("sqlite")
             else {}
         )
+
+        db_path = Path('guests.db')
+
+        if db_path.exists():
+            db_path.unlink()
 
         SQLModel.metadata.create_all(self.engine)
 

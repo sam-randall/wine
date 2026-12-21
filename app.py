@@ -24,7 +24,7 @@ from flask import (
 from werkzeug.security import check_password_hash
 from dotenv import load_dotenv
 from winery_eval_agent import answer_query
-from database import CustomerDatabase, LoggedEvent, Workspace
+from database import CustomerDatabase, LoggedEvent, Workspace, GuestDatabase, GuestDBModel
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -35,6 +35,7 @@ app = Flask(__name__)
 customer_database = CustomerDatabase()
 messages_database = MessagesDatabase()
 workspace_table = WorkspaceTable()
+guest_table = GuestDatabase()
 
 workspaces = customer_database.retrieve_all()
 keys = set()
@@ -42,11 +43,20 @@ for ws in workspaces:
     keys.add(ws.workspace_id)
 
 
-
 for key in keys:
     ws = Workspace("no name", key, {})
     workspace_table.insert(ws)
-    
+
+for customer in workspaces:
+    guest = GuestDBModel(
+        first_name=customer.first_name,
+        last_name=customer.last_name,
+        title='',
+        email='',
+        workspace_id=customer.workspace_id
+    )
+
+    guest_table.add_guest(guest, customer.workspace_id)
 
 
 # ==================================================
@@ -228,6 +238,22 @@ def index():
         workspace_id=workspace_id
     )
 
+
+@app.get('/guests')
+def guests():
+
+    workspace_id = session.get('workspace_id')
+
+    if not is_workspace_authenticated(workspace_id):
+        return redirect(url_for('login'))
+
+    guest_list = guest_table.retrieve(workspace_id)
+
+    return render_template(
+        'guests.html',
+        guests=guest_list,
+        workspace_id=workspace_id
+    )
 
 # ==================================================
 # PROTECTED CHAT API
