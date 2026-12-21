@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Generated Marketing</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f7f7f7;
+            color: #333;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        .marketing-content {
+            background: white;
+            padding: 35px;
+            border-radius: 10px;
+            border: 1px solid #e5e5e5;
+            line-height: 1.7;
+            font-size: 16px;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            min-height: 300px;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 11px 18px;
+            background: #222;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .back-button:hover {
+            background: #444;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 20px;
+            }
+
+            .marketing-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Generated Marketing</h1>
+
+    <div class="subtitle">
+        Marketing content generated for your guest.
+    </div>
+
+    <div class="marketing-content">{{ marketing_text | e }}</div>
+
+    <a href="{{ url_for('guests') }}" class="back-button">
+        ← Back to Guests
+    </a>
+
+</div>
+
+</body>
+</html>
