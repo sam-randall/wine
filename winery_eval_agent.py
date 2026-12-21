@@ -9,7 +9,7 @@ For write scenarios, use a fresh DB copy and allow_writes=True.
 """
 import json
 import os
-import sqlite3
+from typing import List, Tuple
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -106,11 +106,11 @@ TOOLS = [
 
 
 def get_action(tool_name: str) -> dict:
-    if tool_name == 'log_information_for_customer':
+    if tool_name == LOG_INFORMATION_TOOL['name']:
         return customer_database.log
-    elif tool_name == 'retrieve_information_for_customer':
+    elif tool_name ==  RETRIEVE_INFORMATION_TOOL['name']:
         return customer_database.retrieve
-    elif tool_name == 'get_wine_facts':
+    elif tool_name == WINE_FACT_TOOL['name']:
         return wine_database.get
     else:
         raise ValueError(f"Unknown tool: {tool_name}")
