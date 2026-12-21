@@ -40,6 +40,13 @@
         ↓ &nbsp; Export CSV
     </button>
 
+    <button
+        class="clear"
+        type="button"
+        onclick="window.location.href='{{ url_for('guests') }}'">
+        👥 &nbsp; View all Guests
+    </button>
+
     <form method="POST" action="{{ url_for('logout') }}" style="margin:0;">
       <button class="clear" type="submit">
         Logout
