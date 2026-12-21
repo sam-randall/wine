@@ -104,21 +104,6 @@ EXAMPLE_QUERIES = [
 ]
 
 
-# ==================================================
-# WORKSPACE AUTHENTICATION HELPERS
-# ==================================================
-
-def workspace_auth_token(workspace_id: str) -> str:
-    """Generate a session authorization token for a workspace."""
-
-    password_hash = WORKSPACE_PASSWORDS[workspace_id]
-
-    return hmac.new(
-        app.config['SECRET_KEY'].encode('utf-8'),
-        f'{workspace_id}:{password_hash}'.encode('utf-8'),
-        hashlib.sha256,
-    ).hexdigest()
-
 def is_workspace_authenticated(workspace_id: str) -> bool:
 
     workspaces = workspace_table.get_all()
@@ -184,6 +169,9 @@ def respond_to_user_query(
         message=user_query,
         role="user"
     )
+
+    rows = customer_database.retrieve(workspace_id, None, None)
+    names = [(row.first_name, row.last_name) for row in rows]
 
     """Return the answer and the actual tool execution trace for the UI."""
 

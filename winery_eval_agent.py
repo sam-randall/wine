@@ -103,17 +103,14 @@ TOOLS = [
     LOG_INFORMATION_TOOL, RETRIEVE_INFORMATION_TOOL, WINE_FACT_TOOL
 ]
 
+TOOL_NAME_TO_FUNCTION = {
+    LOG_INFORMATION_TOOL['name'] : customer_database.log,
+    RETRIEVE_INFORMATION_TOOL['name']: customer_database.retrieve,
+    WINE_FACT_TOOL['name']: wine_database.get
+}
 
-
-def get_action(tool_name: str) -> dict:
-    if tool_name == LOG_INFORMATION_TOOL['name']:
-        return customer_database.log
-    elif tool_name ==  RETRIEVE_INFORMATION_TOOL['name']:
-        return customer_database.retrieve
-    elif tool_name == WINE_FACT_TOOL['name']:
-        return wine_database.get
-    else:
-        raise ValueError(f"Unknown tool: {tool_name}")
+def get_action(tool_name: str):
+    return TOOL_NAME_TO_FUNCTION[tool_name]
 
 
 def answer_query(question: str, 
