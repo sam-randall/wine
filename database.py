@@ -2,6 +2,9 @@ from dataclasses import dataclass
 from typing import Dict, Optional, Any
 from openai import OpenAI
 from dataclasses import dataclass
+import csv 
+import io
+
 @dataclass
 class LoggedEvent:
     workspace_id: str
@@ -69,6 +72,46 @@ class CustomerDatabase:
                 CREATE INDEX IF NOT EXISTS idx_last_name
                     ON logged_events (workspace_id, last_name);
             """)
+
+    def get_csv(self, workspace_id: str, output_path: str) -> None:
+        with closing(sqlite3.connect(self.db_path)) as conn:
+            cursor = conn.execute(
+                """
+                SELECT id, workspace_id, first_name, last_name, information
+                FROM logged_events
+                WHERE workspace_id = ?
+                ORDER BY id ASC
+                """,
+                (workspace_id,),
+            )
+
+
+            with open(output_path, "w", newline="", encoding="utf-8") as csvfile:
+                writer = csv.writer(csvfile)
+
+                writer.writerow([
+                    "id",
+                    "workspace_id",
+                    "first_name",
+                    "last_name",
+                    "information",
+                ])
+
+                output = io.StringIO()
+                writer = csv.writer(output)
+
+                writer.writerow([
+                    "id",
+                    "workspace_id",
+                    "first_name",
+                    "last_name",
+                    "information",
+                ])
+
+                writer.writerows(cursor)
+
+                return output.getvalue()
+
 
     def log(
         self,

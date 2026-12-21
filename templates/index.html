@@ -36,11 +36,18 @@
       ↻ &nbsp; New chat
     </button>
 
+    <button id="export-csv" class="clear" type="button">
+        ↓ &nbsp; Export CSV
+    </button>
+
     <form method="POST" action="{{ url_for('logout') }}" style="margin:0;">
       <button class="clear" type="submit">
         Logout
       </button>
     </form>
+
+
+
   </div>
 </header>
     <section class="conversation" id="conversation" aria-live="polite">
@@ -50,6 +57,9 @@
   </main>
 </div>
 <script>
+document.getElementById("export-csv").addEventListener("click", () => {
+    window.location.href = "{{ url_for('export_csv') }}";
+});
 const form = document.getElementById('chat-form');
 const input = document.getElementById('message');
 const conversation = document.getElementById('conversation');

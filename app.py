@@ -162,6 +162,12 @@ def logout():
 def resolve_guest(user_query: str, options: List[Tuple]):
     pass
 
+def classify_conversation_state(messages, user_query):
+    pass
+
+def classify_intent(user_query):
+    pass
+
 def respond_to_user_query(
     user_query: str,
     workspace_id: str
@@ -177,6 +183,8 @@ def respond_to_user_query(
     rows = customer_database.retrieve(workspace_id, None, None)
     names = [(row.first_name, row.last_name) for row in rows]
     guest_id = resolve_guest(user_query, names)
+    conversation_state = classify_conversation_state(messages_database.retrieve(workspace_id), user_query)
+    intent = classify_intent(user_query) 
 
     """Return the answer and the actual tool execution trace for the UI."""
 
@@ -313,6 +321,37 @@ def add_workspace():
         'workspace_id': workspace_id
     }), 201
 
+@app.get('/export-csv')
+def export_csv():
+
+    workspace_id = session.get('workspace_id')
+
+    if not is_workspace_authenticated(workspace_id):
+        return jsonify({
+            'error': 'Workspace authentication required.'
+        }), 401
+
+    try:
+        csv_data = customer_database.get_csv(workspace_id, "out.csv")
+        print(csv_data)
+
+        from flask import Response
+
+        return Response(
+            csv_data,
+            mimetype='text/csv',
+            headers={
+                'Content-Disposition':
+                    'attachment; filename="logged_events.csv"'
+            }
+        )
+
+    except Exception:
+        app.logger.exception('CSV export failed')
+
+        return jsonify({
+            'error': 'Unable to export CSV.'
+        }), 500
 
 @app.get('/api/guests')
 def get_guests():
