@@ -255,6 +255,29 @@ def guests():
         workspace_id=workspace_id
     )
 
+@app.post('/generate-marketing/<workspace_id>/<int:guest_id>')
+def generate_marketing(workspace_id, guest_id):
+
+    # Verify authenticated workspace
+    session_workspace_id = session.get('workspace_id')
+
+    if not is_workspace_authenticated(session_workspace_id):
+        return redirect(url_for('login'))
+
+    # Prevent cross-workspace access
+    if workspace_id != session_workspace_id:
+        abort(403)
+
+    # Retrieve guest
+    guests = guest_table.retrieve(workspace_id)
+
+    guest = next(
+        (g for g in guests if g.id == guest_id),
+        None
+    )
+
+    return guest.first_name + ' ' + guest.last_name
+
 # ==================================================
 # PROTECTED CHAT API
 # ==================================================
