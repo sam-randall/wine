@@ -63,6 +63,7 @@ class CustomerDatabase:
 
         with closing(sqlite3.connect(self.db_path)) as conn:
             conn.executescript("""
+
                 CREATE TABLE IF NOT EXISTS logged_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     workspace_id TEXT NOT NULL,
@@ -218,7 +219,7 @@ class GuestDBModel(SQLModel, table=True):
 
 class GuestDatabase:
 
-    def __init__(self, database_url: str = "sqlite:///guests.db"):
+    def __init__(self, database_url: str = "sqlite:////var/data/guests.db"):
         self.engine = create_engine(
             database_url,
             echo=False,
