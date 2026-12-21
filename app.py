@@ -281,9 +281,10 @@ def generate_marketing(workspace_id, guest_id):
 
     response = generate_marketing(data)
 
-    print(response)
-
-    return response
+    return render_template(
+        'generate_marketing.html',
+        marketing_text=response
+    )
 
 # ==================================================
 # PROTECTED CHAT API
