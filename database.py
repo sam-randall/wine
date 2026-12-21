@@ -4,6 +4,7 @@ from openai import OpenAI
 from dataclasses import dataclass
 import csv 
 import io
+from sqlmodel import SQLModel, Field
 
 @dataclass
 class LoggedEvent:
@@ -197,6 +198,89 @@ class CustomerDatabase:
                 )
                 for workspace_id, first_name, last_name, information in rows
             ]
+
+
+from typing import Optional
+from sqlmodel import SQLModel, Field, Session, create_engine, select
+
+
+class GuestDBModel(SQLModel, table=True):
+    __tablename__ = "guests"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    first_name: str
+    last_name: str
+    title: str
+    email: str
+    workspace_id: str = Field(index=True)
+
+
+class GuestDatabase:
+
+    def __init__(self, database_url: str = "sqlite:///guests.db"):
+        self.engine = create_engine(
+            database_url,
+            echo=False,
+            connect_args={"check_same_thread": False}
+            if database_url.startswith("sqlite")
+            else {}
+        )
+
+        SQLModel.metadata.create_all(self.engine)
+
+    def retrieve(self, workspace: str) -> list[GuestDBModel]:
+        """Retrieve all guests belonging to a workspace."""
+
+        with Session(self.engine) as session:
+            statement = select(GuestDBModel).where(
+                GuestDBModel.workspace_id == workspace
+            )
+
+            return list(session.exec(statement).all())
+
+    def add_guest(
+        self,
+        guest: GuestDBModel,
+        workspace_id: str
+    ) -> GuestDBModel:
+        """Add a guest to a workspace."""
+
+        with Session(self.engine) as session:
+            # Create a new instance to avoid modifying the input object.
+            new_guest = GuestDBModel(
+                first_name=guest.first_name,
+                last_name=guest.last_name,
+                title=guest.title,
+                email=guest.email,
+                workspace_id=workspace_id
+            )
+
+            session.add(new_guest)
+            session.commit()
+            session.refresh(new_guest)
+
+            return new_guest
+
+    def delete_guest(self, guest_id: int, workspace_id: str) -> bool:
+        """Delete a guest belonging to a specific workspace."""
+
+        with Session(self.engine) as session:
+            statement = select(GuestDBModel).where(
+                GuestDBModel.id == guest_id,
+                GuestDBModel.workspace_id == workspace_id
+            )
+
+            guest = session.exec(statement).first()
+
+            if guest is None:
+                return False
+
+            session.delete(guest)
+            session.commit()
+
+            return True
+
+
 
 class WineDatabase:
     def __init__(self, facts: str):
