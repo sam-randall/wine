@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import sqlite3
 from contextlib import closing
+from typing import Dict, List, Tuple
 from dataclasses import asdict
 from pathlib import Path
 from datetime import timedelta
@@ -158,6 +159,9 @@ def logout():
 # EXISTING AGENT LOGIC
 # ==================================================
 
+def resolve_guest(user_query: str, options: List[Tuple]):
+    pass
+
 def respond_to_user_query(
     user_query: str,
     workspace_id: str
@@ -172,6 +176,7 @@ def respond_to_user_query(
 
     rows = customer_database.retrieve(workspace_id, None, None)
     names = [(row.first_name, row.last_name) for row in rows]
+    guest_id = resolve_guest(user_query, names)
 
     """Return the answer and the actual tool execution trace for the UI."""
 
