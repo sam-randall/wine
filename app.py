@@ -263,8 +263,8 @@ def generate_marketing(workspace_id, guest_id):
         (g for g in guests if g.id == guest_id),
         None
     )
-
-    data = customer_database.retrieve(workspace_id, guest.first_name, guest.last_name)
+    
+    data = customer_database.retrieve_by_name(workspace_id, guest.first_name, guest.last_name)
     from generate_marketing import generate_marketing
 
     response = generate_marketing(data)

@@ -158,6 +158,34 @@ class CustomerDatabase:
                     VALUES (?, NULL, NULL, '{}')
                 """, (workspace_id,))
 
+
+    def retrieve_by_name(
+        self,
+        workspace_id: str,
+        first_name: str,
+        last_name: str
+    ) -> List[LoggedEvent]:
+        # TODO Implement this.
+        with closing(sqlite3.connect(self.db_path)) as conn:
+                rows = conn.execute("""
+                    SELECT workspace_id, first_name, last_name, information
+                    FROM logged_events
+                    WHERE workspace_id = ?
+                    AND first_name = ?
+                    AND last_name = ?
+                    ORDER BY id
+                """, (workspace_id, first_name, last_name)).fetchall()
+    
+        return [
+            LoggedEvent(
+                workspace_id,
+                first_name,
+                last_name,
+                json.loads(information)
+            )
+            for workspace_id, first_name, last_name, information in rows
+        ]
+
     def retrieve(
         self,
         workspace_id: str,
