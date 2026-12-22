@@ -12,7 +12,7 @@ def generate_marketing(data):
         {"role": "user", "content": str(data)}
     ]
     response = client.responses.parse(
-        model="gpt-4.1-mini",
+        model=os.environ.get("OPENAI_MODEL"),
         instructions=prompt,
         input=messages,
     )

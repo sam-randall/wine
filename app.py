@@ -103,8 +103,6 @@ DB_PATH = os.getenv(
     str(BASE_DIR / 'winery_demo.sqlite')
 )
 
-MODEL = os.getenv('WINERY_MODEL', 'gpt-5.1')
-
 EXAMPLE_QUERIES = [
     'Tell me who are the club members today, and if, yes or no, they have order to pick up.',
     'How many people reserved outside today - how many tables should I prepare',
@@ -202,7 +200,7 @@ def respond_to_user_query(
         question=user_query,
         workspace_id=workspace_id,
         db_path=DB_PATH,
-        model=MODEL,
+        model=os.environ.get("OPENAI_MODEL"),
         allow_writes=True,
     )
 
@@ -260,8 +258,6 @@ def guests():
             unique_guest_list.append(guest)
 
     # End filter down first seen.
-
-    print(len(guest_list), len(unique_guest_list))
 
     return render_template(
         'guests.html',

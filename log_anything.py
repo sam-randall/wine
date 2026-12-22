@@ -76,7 +76,7 @@ def extract(text, available_profiles) -> FactStore:
         {"role": "user", "content": text}
     ]
     response = client.responses.parse(
-        model="gpt-4.1-mini",
+        model=os.environ.get("OPENAI_MODEL"),
         instructions=prompt,
         input=messages,
         text_format=FactStore,

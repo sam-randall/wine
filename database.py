@@ -6,6 +6,7 @@ import csv
 import io
 from pathlib import Path
 from sqlmodel import SQLModel, Field
+import os
 
 @dataclass
 class LoggedEvent:
@@ -296,7 +297,7 @@ class WineDatabase:
 
     def get(self, workspace_id: str, wine_name: str) -> str:
         response = self.client.responses.create(
-            model="gpt-4.1",
+            model=os.environ.get("OPENAI_MODEL"),
             instructions=(
                 "You are a wine database assistant. "
                 "Look up the wine using only the provided facts. "
