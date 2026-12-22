@@ -247,11 +247,25 @@ def guests():
     if not is_workspace_authenticated(workspace_id):
         return redirect(url_for('login'))
 
-    guest_list = guest_table.retrieve(workspace_id)
+    guest_list: List[GuestDBModel] = guest_table.retrieve(workspace_id)
+
+    # Filter down first seen.
+    seen = set()
+    unique_guest_list = []
+    for guest in guest_list:
+        name = (guest.first_name, guest.last_name)
+
+        if name not in seen:
+            seen.add(name)
+            unique_guest_list.append(guest)
+
+    # End filter down first seen.
+
+    print(len(guest_list), len(unique_guest_list))
 
     return render_template(
         'guests.html',
-        guests=guest_list,
+        guests=unique_guest_list,
         workspace_id=workspace_id
     )
 
