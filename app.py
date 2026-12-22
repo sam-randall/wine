@@ -72,28 +72,6 @@ app.config.update(
     SESSION_REFRESH_EACH_REQUEST=False,
 )
 
-# Render Secret File location.
-# Falls back to a local file for development.
-
-WORKSPACE_AUTH_PATH = Path(
-    os.getenv(
-        'WORKSPACE_AUTH_PATH',
-        '/etc/secrets/workspace_auth.json'
-        if os.getenv('RENDER')
-        else str(BASE_DIR / 'workspace_auth.json')
-    )
-)
-
-with WORKSPACE_AUTH_PATH.open('r', encoding='utf-8') as f:
-    WORKSPACE_PASSWORDS = json.load(f)
-
-if not isinstance(WORKSPACE_PASSWORDS, dict) or not all(
-    isinstance(key, str) and isinstance(value, str)
-    for key, value in WORKSPACE_PASSWORDS.items()
-):
-    raise ValueError('Invalid workspace authentication configuration.')
-
-
 # ==================================================
 # EXISTING APPLICATION CONFIGURATION
 # ==================================================
