@@ -61,6 +61,7 @@ class MessagesDatabase:
 class CustomerDatabase:
     def __init__(self, db_path: str = "/var/data/customers.db"):
         self.db_path = db_path
+        self.guest_database = GuestDatabase()
 
         with closing(sqlite3.connect(self.db_path)) as conn:
             conn.executescript("""
@@ -127,6 +128,16 @@ class CustomerDatabase:
 
         if information is None:
             information = {}
+
+        new_guest = GuestDBModel(
+            first_name=first_name,
+            last_name=last_name,
+            title='',
+            email='',
+            workspace_id=workspace_id
+        )
+
+        self.guest_database.add_guest(new_guest, workspace_id)
 
         with closing(sqlite3.connect(self.db_path)) as conn:
             with conn:
@@ -257,7 +268,7 @@ class GuestDatabase:
             else {}
         )
 
-        db_path = Path('guests.db')
+        db_path = Path('/var/data/guests.db')
 
         if db_path.exists():
             db_path.unlink()
