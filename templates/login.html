@@ -1,9 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Select Workspace</title>
 
@@ -50,20 +50,27 @@
             font-weight: 600;
         }
 
-        select, input, button {
+        input, button {
             width: 100%;
             padding: 14px;
             border-radius: 8px;
             font-size: 15px;
         }
 
-        select, input {
+        input {
             border: 1px solid #d4d4d4;
             background: white;
+            margin-bottom: 18px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #783c49;
+            box-shadow: 0 0 0 2px rgba(120,60,73,0.12);
         }
 
         button {
-            margin-top: 20px;
+            margin-top: 4px;
             background: #783c49;
             color: white;
             border: none;
@@ -125,32 +132,38 @@
         <!-- Login -->
         <div id="login-section">
 
-            <p>Select your workspace to continue.</p>
+            <p>Enter your workspace credentials to continue.</p>
 
             <form method="POST"
                   action="{{ url_for('login') }}">
 
-                <label for="workspace_id">Workspace</label>
+                <label for="workspace_id">
+                    Workspace Name
+                </label>
 
-                <select id="workspace_id"
-                        name="workspace_id"
-                        required>
+                <input
+                    type="text"
+                    id="workspace_id"
+                    name="workspace_id"
+                    placeholder="Enter workspace name"
+                    autocomplete="username"
+                    required
+                >
 
-                    <option value="" disabled selected>
-                        Choose a workspace
-                    </option>
+                <label for="password">
+                    Password
+                </label>
 
-                    {% for workspace_id in workspaces %}
-                        <option value="{{ workspace_id }}">
-                            {{ workspace_id }}
-                        </option>
-                    {% endfor %}
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
 
-                </select>
-
-                <button id="login-button"
-                        type="submit"
-                        {% if not workspaces %}disabled{% endif %}>
+                <button id="login-button" type="submit">
                     Continue
                 </button>
 
@@ -177,12 +190,40 @@
                     Workspace Name
                 </label>
 
-                <input type="text"
-                       id="new_workspace_id"
-                       name="workspace_id"
-                       placeholder="Enter workspace name"
-                       autocomplete="off"
-                       required>
+                <input
+                    type="text"
+                    id="new_workspace_id"
+                    name="workspace_id"
+                    placeholder="Enter workspace name"
+                    autocomplete="off"
+                    required
+                >
+
+                <label for="new_password">
+                    Password
+                </label>
+
+                <input
+                    type="password"
+                    id="new_password"
+                    name="password"
+                    placeholder="Create a password"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <label for="confirm_password">
+                    Confirm Password
+                </label>
+
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    placeholder="Confirm your password"
+                    autocomplete="new-password"
+                    required
+                >
 
                 <button id="register-button" type="submit">
                     Create Workspace
@@ -212,9 +253,9 @@
         const registerSection = document.getElementById('register-section');
         const registerForm = document.getElementById('register-form');
         const registerButton = document.getElementById('register-button');
-        const loginButton = document.getElementById('login-button');
-        const workspaceSelect = document.getElementById('workspace_id');
         const workspaceInput = document.getElementById('new_workspace_id');
+        const newPassword = document.getElementById('new_password');
+        const confirmPassword = document.getElementById('confirm_password');
         const message = document.getElementById('message');
 
         function toggleRegistration(showRegistration) {
@@ -237,9 +278,21 @@
             event.preventDefault();
 
             const workspace_id = workspaceInput.value.trim();
+            const password = newPassword.value;
+            const confirm_password = confirmPassword.value;
 
             if (!workspace_id) {
                 showMessage('Please enter a workspace name.', 'error');
+                return;
+            }
+
+            if (!password) {
+                showMessage('Please enter a password.', 'error');
+                return;
+            }
+
+            if (password !== confirm_password) {
+                showMessage('Passwords do not match.', 'error');
                 return;
             }
 
@@ -254,7 +307,8 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        workspace_id: workspace_id
+                        workspace_id: workspace_id,
+                        password: password
                     })
                 });
 
@@ -266,27 +320,16 @@
                     );
                 }
 
-                const createdId = data.workspace_id || workspace_id;
+                document.getElementById('workspace_id').value =
+                    data.workspace_id || workspace_id;
 
-                // Add the new workspace to the login dropdown.
-                const exists = Array.from(workspaceSelect.options)
-                    .some(option => option.value === createdId);
-
-                if (!exists) {
-                    workspaceSelect.add(
-                        new Option(createdId, createdId)
-                    );
-                }
-
-                // Automatically select the newly created workspace.
-                workspaceSelect.value = createdId;
-                loginButton.disabled = false;
+                document.getElementById('password').value = '';
 
                 registerForm.reset();
                 toggleRegistration(false);
 
                 showMessage(
-                    `Workspace "${createdId}" created successfully.`,
+                    `Workspace "${data.workspace_id || workspace_id}" created successfully. You can now log in.`,
                     'success'
                 );
 
