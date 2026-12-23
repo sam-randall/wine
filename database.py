@@ -178,14 +178,42 @@ class CustomerDatabase:
     ) -> List[LoggedEvent]:
         # TODO Implement this.
         with closing(sqlite3.connect(self.db_path)) as conn:
-                rows = conn.execute("""
-                    SELECT workspace_id, first_name, last_name, information
-                    FROM logged_events
-                    WHERE workspace_id = ?
-                    AND first_name = ?
-                    AND last_name = ?
-                    ORDER BY id
-                """, (workspace_id, first_name, last_name)).fetchall()
+                print(first_name, last_name)
+                if first_name is not None and last_name is not None:
+                    rows = conn.execute("""
+                        SELECT workspace_id, first_name, last_name, information
+                        FROM logged_events
+                        WHERE workspace_id = ?
+                        AND first_name = ?
+                        AND last_name = ?
+                        ORDER BY id
+                    """, (workspace_id, first_name, last_name)).fetchall()
+                elif first_name is not None:
+                    rows = conn.execute("""
+                        SELECT workspace_id, first_name, last_name, information
+                        FROM logged_events
+                        WHERE workspace_id = ?
+                        AND first_name = ?
+                        ORDER BY id
+                    """, (workspace_id, first_name)).fetchall()
+
+                elif last_name is not None:
+                    rows = conn.execute("""
+                        SELECT workspace_id, first_name, last_name, information
+                        FROM logged_events
+                        WHERE workspace_id = ?
+                        AND last_name = ?
+                        ORDER BY id
+                    """, (workspace_id, last_name)).fetchall()
+
+                else:
+                    rows = conn.execute("""
+                        SELECT workspace_id, first_name, last_name, information
+                        FROM logged_events
+                        WHERE workspace_id = ?
+                        ORDER BY id
+                    """, (workspace_id,)).fetchall()
+
     
         return [
             LoggedEvent(
