@@ -4,62 +4,174 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Guests</title>
+    <title>Guests | Winery Operations</title>
 
     <style>
+        :root {
+            color-scheme: dark;
+            --wine-bg: #16090d;
+            --wine-panel: #241016;
+            --wine-panel-soft: #30151e;
+            --wine-border: #582333;
+            --wine-red: #8f2947;
+            --wine-red-hover: #ad3a5b;
+            --wine-text: #f5e9ec;
+            --wine-muted: #c5aab2;
+            --wine-accent: #d88ba2;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             margin: 40px;
-            background: #f7f7f7;
-            color: #333;
+            background: var(--wine-bg);
+            color: var(--wine-text);
         }
 
         h1 {
+            font-size: 30px;
+            font-weight: 600;
             margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        .eyebrow {
+            color: var(--wine-accent);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            display: block;
         }
 
         .workspace {
-            color: #777;
-            margin-bottom: 25px;
+            color: var(--wine-muted);
+            margin-bottom: 28px;
+            font-size: 14px;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            background: var(--wine-panel);
+            border: 1px solid var(--wine-border);
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            background: white;
-            border-radius: 8px;
-            overflow: hidden;
+            background: var(--wine-panel);
         }
 
         th, td {
-            padding: 14px;
+            padding: 16px 18px;
             text-align: left;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid rgba(88, 35, 51, 0.65);
+            white-space: nowrap;
         }
 
         th {
-            background: #222;
-            color: white;
+            background: #351722;
+            color: #e7b7c6;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
-        tr:hover {
-            background: #f5f5f5;
+        td {
+            color: var(--wine-text);
+            font-size: 14px;
+        }
+
+        tbody tr {
+            transition: background 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: #351722;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        button {
+            background: var(--wine-red);
+            color: #fff4f6;
+            border: 1px solid var(--wine-border);
+            border-radius: 9px;
+            padding: 10px 15px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            background: var(--wine-red-hover);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
         }
 
         .empty {
-            padding: 30px;
+            padding: 45px 25px;
             text-align: center;
-            background: white;
-            border-radius: 8px;
+            background: var(--wine-panel);
+            border: 1px solid var(--wine-border);
+            border-radius: 14px;
+            color: var(--wine-muted);
+            font-size: 14px;
         }
 
         a {
-            color: #333;
+            color: var(--wine-accent);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        a:hover {
+            color: #f5e9ec;
+            text-decoration: underline;
+        }
+
+        .back-link {
+            margin-top: 25px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                margin: 20px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+
+            th, td {
+                padding: 12px;
+            }
+
+            button {
+                padding: 9px 11px;
+            }
         }
     </style>
 </head>
 
 <body>
+
+    <span class="eyebrow">WINERY OPERATIONS</span>
 
     <h1>Guests</h1>
 
@@ -69,45 +181,47 @@
 
     {% if guests %}
 
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>First Name</th>
-                <th>Last Name</th>
-                <th>Title</th>
-                <th>Email</th>
-            </tr>
-        </thead>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>First Name</th>
+                    <th>Last Name</th>
+                    <th>Title</th>
+                    <th>Email</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
 
-        <tbody>
-            {% for guest in guests %}
-            <tr>
-                <td>{{ guest.id }}</td>
-                <td>{{ guest.first_name }}</td>
-                <td>{{ guest.last_name }}</td>
-                <td>{{ guest.title }}</td>
-                <td>{{ guest.email }}</td>
-                <td>
-                    <form
-                        method="POST"
-                        action="{{ url_for(
-                            'generate_marketing',
-                            workspace_id=workspace_id,
-                            guest_id=guest.id
-                        ) }}"
-                        style="margin:0;"
-                    >
-                        <button type="submit" class="clear">
-                            Generate Marketing
-                        </button>
-                    </form>
-                </td>
-            </tr>
-
-            {% endfor %}
-        </tbody>
-    </table>
+            <tbody>
+                {% for guest in guests %}
+                <tr>
+                    <td>{{ guest.id }}</td>
+                    <td>{{ guest.first_name }}</td>
+                    <td>{{ guest.last_name }}</td>
+                    <td>{{ guest.title }}</td>
+                    <td>{{ guest.email }}</td>
+                    <td>
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'generate_marketing',
+                                workspace_id=workspace_id,
+                                guest_id=guest.id
+                            ) }}"
+                            style="margin:0;"
+                        >
+                            <button type="submit">
+                                Generate Marketing
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     {% else %}
 
@@ -117,7 +231,9 @@
 
     {% endif %}
 
-    <p><a href="{{ url_for('index') }}">← Back to home</a></p>
+    <p class="back-link">
+        <a href="{{ url_for('index') }}">← Back to home</a>
+    </p>
 
 </body>
 </html>
