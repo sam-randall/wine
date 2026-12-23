@@ -11,6 +11,134 @@
   .main, .conversation { min-width: 0; }
   .sql-trace pre { max-width: 100%; overflow-x: auto; }
 }
+
+/* Wine-inspired palette: color overrides only; layout and behavior are unchanged. */
+:root {
+  color-scheme: dark;
+  --wine-bg: #16090d;
+  --wine-panel: #241016;
+  --wine-panel-soft: #30151e;
+  --wine-border: #582333;
+  --wine-red: #8f2947;
+  --wine-red-hover: #ad3a5b;
+  --wine-text: #f5e9ec;
+  --wine-muted: #c5aab2;
+  --wine-accent: #d88ba2;
+}
+html, body, .layout, .main, .conversation {
+  background-color: var(--wine-bg) !important;
+  color: var(--wine-text) !important;
+}
+header, .composer-wrap, .welcome, .bubble, .sql-trace, .trace-step {
+  background-color: var(--wine-panel) !important;
+  color: var(--wine-text) !important;
+  border-color: var(--wine-border) !important;
+}
+.eyebrow, .hint, .trace-label, .trace-heading {
+  color: var(--wine-muted) !important;
+}
+h1, h2, .welcome h2 {
+  color: var(--wine-text) !important;
+}
+.welcome-icon, .avatar {
+  background-color: var(--wine-panel-soft) !important;
+  color: var(--wine-accent) !important;
+  border-color: var(--wine-border) !important;
+}
+/* Polished wine-red chat input */
+.composer-wrap {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.composer {
+    background: #1d0c12 !important;
+    border: 1px solid #673047 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25) !important;
+    overflow: hidden !important;
+}
+
+/* Remove the inner white textarea border */
+.composer textarea,
+.composer textarea:focus {
+    background: transparent !important;
+    color: #f5e9ec !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Subtle wine-colored focus effect */
+.composer:focus-within {
+    border-color: #a34b68 !important;
+    box-shadow: 0 0 0 2px rgba(163, 75, 104, 0.15) !important;
+}
+
+/* Microphone button */
+.composer #mic {
+    background: #43202d !important;
+    color: #e7b7c6 !important;
+    border: none !important;
+    border-radius: 11px !important;
+}
+
+/* Send button */
+.composer #send {
+    background: #8f2947 !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 11px !important;
+}
+
+.composer #send:hover {
+    background: #ad3a5b !important;
+}
+button, button.clear, #mic, #send {
+  background-color: var(--wine-red) !important;
+  color: #fff4f6 !important;
+  border-color: var(--wine-border) !important;
+}
+button:hover, button.clear:hover, #mic:hover, #send:hover {
+  background-color: var(--wine-red-hover) !important;
+  color: #ffffff !important;
+}
+button:disabled, #mic:disabled, #send:disabled {
+  background-color: #4b2632 !important;
+  color: #c5aab2 !important;
+}
+textarea, input, select, .composer textarea {
+  background-color: #1d0c12 !important;
+  color: var(--wine-text) !important;
+  border-color: var(--wine-border) !important;
+}
+textarea::placeholder, input::placeholder {
+  color: #a98b95 !important;
+}
+.message.user .bubble {
+  background-color: #542033 !important;
+  color: #fff1f4 !important;
+  border-color: #78304a !important;
+}
+.message.assistant .bubble {
+  background-color: var(--wine-panel-soft) !important;
+  color: var(--wine-text) !important;
+  border-color: var(--wine-border) !important;
+}
+.sql-trace pre {
+  background-color: #190a0f !important;
+  color: #f0dce2 !important;
+  border-color: var(--wine-border) !important;
+}
+a {
+  color: var(--wine-accent) !important;
+}
+::selection {
+  background: #8f2947 !important;
+  color: #ffffff !important;
+}
+
 </style>
 </head>
 <body>
