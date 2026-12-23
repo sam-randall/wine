@@ -171,7 +171,7 @@ def answer_query(question: str,
         + ('You may modify the local demo database when it serves the user\'s request.'
            if allow_writes else
            'The database is read-only. For requested modifications, describe the proposed changes but do not claim they happened.')
-        + f"Logged guests {guests}. If the guest passed in the user query is not in the logged guests, log/retrieve as you would normally but include these three questions in your response: how did they find about this winery ? Where do they come from ? Is it their first time visiting a winery ?"
+        + f"Logged guests {guests}. If the guest passed in the user query is not in the logged guests and the tool selected is retrieval (not guest logging), retrieve as you would normally but include these three questions in your response: how did they find about this winery ? Where do they come from ? Is it their first time visiting a winery ?"
         + "This is an example of a good response to a user query when the guest is not in the logged guests: First visit — no history for Mr. Obama yet. Great chance to build his profile from scratch."
         'Open with: a warm welcome and a light question, e.g. "Welcome in! What brings you to [winery] today?"'
         'Find out naturally during the tasting:'
