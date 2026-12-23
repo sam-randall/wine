@@ -5,13 +5,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Generated Marketing</title>
+    <title>Generated Marketing | Winery Operations</title>
 
     <style>
+        :root {
+            color-scheme: dark;
+            --wine-bg: #16090d;
+            --wine-panel: #241016;
+            --wine-panel-soft: #30151e;
+            --wine-border: #582333;
+            --wine-red: #8f2947;
+            --wine-red-hover: #ad3a5b;
+            --wine-text: #f5e9ec;
+            --wine-muted: #c5aab2;
+            --wine-accent: #d88ba2;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
-            background: #f7f7f7;
-            color: #333;
+            background: var(--wine-bg);
+            color: var(--wine-text);
             margin: 0;
             padding: 40px;
         }
@@ -21,21 +38,37 @@
             margin: 0 auto;
         }
 
+        .eyebrow {
+            display: block;
+            color: var(--wine-accent);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+        }
+
         h1 {
+            font-size: 30px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
             margin-bottom: 8px;
         }
 
         .subtitle {
-            color: #777;
+            color: var(--wine-muted);
             margin-bottom: 30px;
+            font-size: 14px;
+            line-height: 1.6;
         }
 
         .marketing-content {
-            background: white;
+            background: var(--wine-panel);
+            color: var(--wine-text);
             padding: 35px;
-            border-radius: 10px;
-            border: 1px solid #e5e5e5;
-            line-height: 1.7;
+            border-radius: 14px;
+            border: 1px solid var(--wine-border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+            line-height: 1.8;
             font-size: 16px;
             white-space: pre-wrap;
             overflow-wrap: break-word;
@@ -45,16 +78,26 @@
         .back-button {
             display: inline-block;
             margin-top: 25px;
-            padding: 11px 18px;
-            background: #222;
-            color: white;
+            padding: 12px 19px;
+            background: var(--wine-red);
+            color: #fff4f6;
             text-decoration: none;
-            border-radius: 6px;
+            border: 1px solid var(--wine-border);
+            border-radius: 9px;
             font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s ease,
+                        transform 0.2s ease;
         }
 
         .back-button:hover {
-            background: #444;
+            background: var(--wine-red-hover);
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .back-button:active {
+            transform: translateY(0);
         }
 
         @media (max-width: 600px) {
@@ -62,8 +105,13 @@
                 padding: 20px;
             }
 
+            h1 {
+                font-size: 25px;
+            }
+
             .marketing-content {
-                padding: 20px;
+                padding: 22px;
+                font-size: 15px;
             }
         }
     </style>
@@ -72,6 +120,8 @@
 <body>
 
 <div class="container">
+
+    <span class="eyebrow">WINERY OPERATIONS</span>
 
     <h1>Generated Marketing</h1>
 
