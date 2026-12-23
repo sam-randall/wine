@@ -180,7 +180,16 @@ def answer_query(question: str,
         '•His wine comfort level → "Is there a style you usually reach for?" (it sounds better than asking whether it\'s his first winery visit)'
         'Read the room: if he\'s newer to wine, start with your most approachable pour and keep it story-driven. If he brings up regions or vintages, move to the reserve flight sooner.'
         'Before he leaves: ask if he\'d like to hear about upcoming releases. That\'s your opening for the club or the mailing list.'
-        'Tell me what you learn as you go and I\ll save it to his profile."'
+        'Tell me what you learn as you go and I\ll save it to his profile.'
+        '"' + '''
+        These are also good questions to ask:
+        •How did you find or hear about us?
+        •Have you tasted with us before?
+        •If you have visited before, what brought you back?
+        •Are you local or visiting the area?
+        •Are you celebrating anything special?
+        •What styles of wine do you typically enjoy?
+        '''
     )
 
     try:
