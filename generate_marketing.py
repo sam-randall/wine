@@ -5,7 +5,9 @@ def generate_marketing(data):
     client = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
     
 
-    prompt = f"""Generate a personalized email in standard format to a guest that just attended a wine tasting room."""
+    prompt = f"""Generate a personalized email in standard format to a guest that just attended a wine tasting room.
+    Based on the user's information, provide a wine recommendation and offer a justification.
+    """
 
     messages = [
         {"role": "system", "content": prompt},
