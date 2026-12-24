@@ -6,6 +6,7 @@ import csv
 import io
 from pathlib import Path
 from sqlmodel import SQLModel, Field
+from sqlalchemy import JSON
 import os
 
 @dataclass
@@ -380,42 +381,50 @@ class WineDatabase:
 
         return response.output_text
 
-@dataclass
-class Workspace:
+class Workspace(SQLModel, table=True):
+    __tablename__ = "workspaces"
+
+    id: str = Field(primary_key=True)
     company_name: str
     password_hash: str
-    id: str
-    information: Dict[str, Any]
+    information: Dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
 
 class WorkspaceTable:
-    def __init__(self):
-        self.rows = []
-        self.columns = ["company_name", "id", "information"]
+    def __init__(
+        self,
+        database_url: str = "sqlite:////var/data/workspaces.db"
+    ):
+        self.engine = create_engine(
+            database_url,
+            echo=False,
+            connect_args={"check_same_thread": False}
+            if database_url.startswith("sqlite")
+            else {}
+        )
+
+        SQLModel.metadata.create_all(self.engine)
 
     def get_all(self):
-        return self.rows
+        with Session(self.engine) as session:
+            return list(session.exec(select(Workspace)).all())
 
     def insert(self, data: Workspace):
-        self.rows.append(data)
+        with Session(self.engine) as session:
+            session.add(data)
+            session.commit()
+            session.refresh(data)
+            return data
 
     def get_columns(self):
-        return self.columns
+        return ["company_name", "id", "information"]
 
     def get_company_name(self, workspace_id: str):
-        id_map = {}
-        for row in self.get_all():
-            id_map[row.id] = row.company_name
-        
-        return id_map.get(workspace_id)
+        workspace = self.get_workspace(workspace_id)
+        return workspace.company_name if workspace else None
 
-    def get_workspace(self, workspace_id: str) -> Workspace:
-        id_map = {}
-        for row in self.get_all():
-            id_map[row.id] = row
-        
-        return id_map.get(workspace_id)
-        
-
+    def get_workspace(self, workspace_id: str):
+        with Session(self.engine) as session:
+            return session.get(Workspace, workspace_id)
     
 
 @dataclass
