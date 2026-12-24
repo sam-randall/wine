@@ -25,7 +25,7 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 from dotenv import load_dotenv
 from winery_eval_agent import answer_query
-from database import Workspace,  GuestDBModel
+from database import Workspace
 
 
 BASE_DIR = Path(__file__).resolve().parent
