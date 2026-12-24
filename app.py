@@ -379,14 +379,13 @@ from flask import request, jsonify
 def add_workspace():
     data = request.get_json(silent=True) or {}
     workspace_id = data.get('workspace_id')
-
+    password = data.get("password")
     if not isinstance(workspace_id, str) or not workspace_id.strip():
         return jsonify({
             'error': 'workspace_id must be a non-empty string'
         }), 400
 
     workspace_id = workspace_id.strip()
-    password = "password"
 
     ws = Workspace(company_name = 'None', password_hash = generate_password_hash(password), id = workspace_id, information = {})
     workspace_table.insert(ws)
