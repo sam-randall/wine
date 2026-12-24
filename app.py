@@ -115,8 +115,6 @@ def verify_password(workspace_id: str, password: str) -> bool:
     if not workspace:
         return False
 
-    print(workspace.password_hash)
-
     return check_password_hash(
         workspace.password_hash,
         password
