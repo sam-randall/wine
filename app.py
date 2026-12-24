@@ -84,7 +84,7 @@ from werkzeug.security import (
 
 def verify_password(workspace_id: str, password: str) -> bool:
 
-    workspace = workspace_table.get_workspace(workspace_id)
+    workspace = database.get_workspace(workspace_id)
 
     if not workspace:
         return False
@@ -101,7 +101,7 @@ def verify_password(workspace_id: str, password: str) -> bool:
 @app.route('/login', methods=['GET', 'POST'])
 def login():
 
-    workspaces = workspace_table.get_all()
+    workspaces = database.get_workspaces()
     workspaces = [workspace.id for workspace in workspaces]
     password = request.form.get('password')
 
@@ -157,18 +157,11 @@ def respond_to_user_query(
     workspace_id: str
 ) -> dict:
 
-
-    messages_database.log(
+    database.log_message(
         workspace_id=workspace_id,
         message=user_query,
         role="user"
     )
-
-    rows = customer_database.retrieve(workspace_id, None, None)
-    names = [(row.first_name, row.last_name) for row in rows]
-    guest_id = resolve_guest(user_query, names)
-    conversation_state = classify_conversation_state(messages_database.retrieve(workspace_id), user_query)
-    intent = classify_intent(user_query) 
 
     """Return the answer and the actual tool execution trace for the UI."""
 
@@ -180,7 +173,7 @@ def respond_to_user_query(
         allow_writes=True,
     )
 
-    messages_database.log(
+    database.log_message(
         workspace_id=workspace_id,
         message=result.get('answer') if result.get('success') else f"Unable to answer: {result.get('error', 'Unknown error')}",
         role="assistant"
@@ -220,7 +213,7 @@ def guests():
     if not is_workspace_authenticated(workspace_id):
         return redirect(url_for('login'))
 
-    guest_list: List[GuestDBModel] = guest_table.retrieve(workspace_id)
+    guest_list = database.get_guests(workspace_id)
 
     # Filter down first seen.
     seen = set()
@@ -254,7 +247,7 @@ def generate_marketing(workspace_id, guest_id):
         abort(403)
 
     # Retrieve guest
-    guests = guest_table.retrieve(workspace_id)
+    guests = database.get_guests(workspace_id)
 
     guest = next(
         (g for g in guests if g.id == guest_id),
@@ -265,9 +258,7 @@ def generate_marketing(workspace_id, guest_id):
     print(f"Guest first name {guest.first_name} {guest.last_name}")
 
     # 
-    data = customer_database.retrieve_by_name(workspace_id, guest.first_name, guest.last_name)
-    data2 = customer_database.retrieve(workspace_id, '', '')
-    print([d for d in data2 if d.last_name == "Oakes"])
+    data = database.search_guests(workspace_id, f"{guest.first_name} {guest.last_name}")
 
     from generate_marketing import generate_marketing
 
@@ -346,7 +337,7 @@ def chat():
 def get_workspaces():
     # Implementation for retrieving workspaces
 
-    workspaces = workspace_table.get_all()
+    workspaces = database.get_workspaces()
     ids = [ws.id for ws in workspaces]
     return jsonify({
         'workspaces': ids
@@ -369,7 +360,7 @@ def add_workspace():
     password = "password"
 
     ws = Workspace(None, generate_password_hash(password), workspace_id, None)
-    workspace_table.insert(ws)
+    database.add_workspace(ws)
 
     return jsonify({
         'message': 'Workspace created successfully',
@@ -387,9 +378,7 @@ def export_csv():
         }), 401
 
     try:
-        csv_data = customer_database.get_csv(workspace_id, "out.csv")
-        print(csv_data)
-
+        csv_data = database.get_csv(workspace_id, "out.csv")
         from flask import Response
 
         return Response(
@@ -425,7 +414,8 @@ def get_guests():
 
             conn.row_factory = sqlite3.Row
 
-            rows = customer_database.retrieve(workspace_id=workspace_id, first_name=None, last_name=None)
+
+            rows = database.get_guests(workspace_id)
 
             guests = [asdict(row) for row in rows]
 

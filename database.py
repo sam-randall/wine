@@ -280,6 +280,9 @@ class Database:
     def get_workspaces(self):
         return []
 
+    def add_workspace(self, workspace):
+        pass
+
     # -----------------------------------------------------------------
     # Guest methods
     # -----------------------------------------------------------------
