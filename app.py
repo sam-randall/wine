@@ -21,7 +21,7 @@ from flask import (
     abort,
 )
 
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from dotenv import load_dotenv
 from winery_eval_agent import answer_query
 from database import CustomerDatabase, LoggedEvent, Workspace, GuestDatabase, GuestDBModel
@@ -44,7 +44,8 @@ for ws in workspaces:
 
 
 for key in keys:
-    ws = Workspace("no name", "password", key, {})
+    password_hash = generate_password_hash("password")
+    ws = Workspace("no name", password_hash, key, {})
     workspace_table.insert(ws)
 
 for customer in workspaces:
