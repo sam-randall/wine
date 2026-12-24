@@ -21,7 +21,7 @@ from flask import (
     abort,
 )
 
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from dotenv import load_dotenv
 from winery_eval_agent import answer_query
 from database import CustomerDatabase, LoggedEvent, Workspace, GuestDatabase, GuestDBModel
@@ -44,7 +44,8 @@ for ws in workspaces:
 
 
 for key in keys:
-    ws = Workspace("no name", key, {})
+    password_hash = generate_password_hash("password")
+    ws = Workspace("no name", password_hash, key, {})
     workspace_table.insert(ws)
 
 for customer in workspaces:
@@ -101,6 +102,24 @@ def is_workspace_authenticated(workspace_id: str) -> bool:
         and workspace_id in ids
     )
 
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
+
+
+def verify_password(workspace_id: str, password: str) -> bool:
+
+    workspace = workspace_table.get_workspace(workspace_id)
+
+    if not workspace:
+        return False
+
+    return check_password_hash(
+        workspace.password_hash,
+        password
+    )
+
 
 # ==================================================
 # LOGIN ROUTE
@@ -110,12 +129,17 @@ def login():
 
     workspaces = workspace_table.get_all()
     workspaces = [workspace.id for workspace in workspaces]
+    password = request.form.get('password')
 
     if request.method == 'POST':
 
         workspace_id = request.form.get('workspace_id')
 
+
         if workspace_id not in workspaces:
+            abort(403)
+
+        if not verify_password(workspace_id, password):
             abort(403)
 
         session.clear()
@@ -368,8 +392,9 @@ def add_workspace():
         }), 400
 
     workspace_id = workspace_id.strip()
+    password = "password"
 
-    ws = Workspace(None, workspace_id, None)
+    ws = Workspace(None, generate_password_hash(password), workspace_id, None)
     workspace_table.insert(ws)
 
     return jsonify({

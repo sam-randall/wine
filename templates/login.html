@@ -199,7 +199,7 @@
                     required
                 >
 
-                <label for="new_password">
+                <!-- <label for="new_password">
                     Password
                 </label>
 
@@ -223,7 +223,7 @@
                     placeholder="Confirm your password"
                     autocomplete="new-password"
                     required
-                >
+                > -->
 
                 <button id="register-button" type="submit">
                     Create Workspace
@@ -278,23 +278,23 @@
             event.preventDefault();
 
             const workspace_id = workspaceInput.value.trim();
-            const password = newPassword.value;
-            const confirm_password = confirmPassword.value;
+            // const password = newPassword.value;
+            // const confirm_password = confirmPassword.value;
 
             if (!workspace_id) {
                 showMessage('Please enter a workspace name.', 'error');
                 return;
             }
 
-            if (!password) {
-                showMessage('Please enter a password.', 'error');
-                return;
-            }
+            // if (!password) {
+            //     showMessage('Please enter a password.', 'error');
+            //     return;
+            // }
 
-            if (password !== confirm_password) {
-                showMessage('Passwords do not match.', 'error');
-                return;
-            }
+            // if (password !== confirm_password) {
+            //     showMessage('Passwords do not match.', 'error');
+            //     return;
+            // }
 
             registerButton.disabled = true;
             registerButton.textContent = 'Creating Workspace...';
@@ -308,7 +308,7 @@
                     },
                     body: JSON.stringify({
                         workspace_id: workspace_id,
-                        password: password
+                        // password: password
                     })
                 });
 
