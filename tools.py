@@ -1,4 +1,4 @@
-
+from database import Database, database
 
 
 LOG_INFORMATION_TOOL = {
@@ -57,7 +57,7 @@ TOOLS = [
 
 TOOL_NAME_TO_FUNCTION = {
     LOG_INFORMATION_TOOL['name'] : database.log_event,
-    RETRIEVE_INFORMATION_TOOL['name']: database.retrieve_events,
+    RETRIEVE_INFORMATION_TOOL['name']: database.get_events,
 }
 
 def get_action(tool_name: str):
