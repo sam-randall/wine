@@ -73,7 +73,7 @@ def answer_query(question: str,
 
     trace = []
     last_k_messages = 10
-    messages = database.get_messages(workspace_id=workspace_id, 10)
+    messages = database.get_messages(workspace_id=workspace_id, limit = last_k_messages)
     guests = database.get_guests(workspace_id)
 
     messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nUser Query: {question}'}]
