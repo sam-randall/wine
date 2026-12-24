@@ -9,7 +9,7 @@ from typing import Dict, List, Tuple
 from dataclasses import asdict
 from pathlib import Path
 from datetime import timedelta
-from database import MessagesDatabase, WorkspaceTable
+from database import Database
 from flask import (
     Flask,
     jsonify,
@@ -24,7 +24,7 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 from dotenv import load_dotenv
 from winery_eval_agent import answer_query
-from database import CustomerDatabase, LoggedEvent, Workspace, GuestDatabase, GuestDBModel
+from database import Workspace,  GuestDBModel
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -32,33 +32,7 @@ load_dotenv(BASE_DIR / '.env')
 
 app = Flask(__name__)
 
-customer_database = CustomerDatabase()
-messages_database = MessagesDatabase()
-workspace_table = WorkspaceTable()
-guest_table = GuestDatabase()
-
-workspaces = customer_database.retrieve_all()
-keys = set()
-for ws in workspaces:
-    keys.add(ws.workspace_id)
-
-
-for key in keys:
-    password_hash = generate_password_hash("password")
-    ws = Workspace("no name", password_hash, key, {})
-    workspace_table.insert(ws)
-
-for customer in workspaces:
-    guest = GuestDBModel(
-        first_name=customer.first_name,
-        last_name=customer.last_name,
-        title='',
-        email='',
-        workspace_id=customer.workspace_id
-    )
-
-    guest_table.add_guest(guest, customer.workspace_id)
-
+database = Database()
 
 # ==================================================
 # AUTHENTICATION CONFIGURATION
@@ -94,7 +68,7 @@ EXAMPLE_QUERIES = [
 
 def is_workspace_authenticated(workspace_id: str) -> bool:
 
-    workspaces = workspace_table.get_all()
+    workspaces = database.get_workspaces()
     ids = [ws.id for ws in workspaces]
     return (
         isinstance(workspace_id, str)
