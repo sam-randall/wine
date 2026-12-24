@@ -383,6 +383,7 @@ class WineDatabase:
 @dataclass
 class Workspace:
     company_name: str
+    password_hash: str
     id: str
     information: Dict[str, Any]
 
@@ -406,6 +407,16 @@ class WorkspaceTable:
             id_map[row.id] = row.company_name
         
         return id_map.get(workspace_id)
+
+    def get_workspace(self, workspace_id: str) -> Workspace:
+        id_map = {}
+        for row in self.get_all():
+            id_map[row.id] = row
+        
+        return id_map.get(workspace_id)
+        
+
+    
 
 @dataclass
 class User:

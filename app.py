@@ -44,7 +44,7 @@ for ws in workspaces:
 
 
 for key in keys:
-    ws = Workspace("no name", key, {})
+    ws = Workspace("no name", "password", key, {})
     workspace_table.insert(ws)
 
 for customer in workspaces:
@@ -101,6 +101,26 @@ def is_workspace_authenticated(workspace_id: str) -> bool:
         and workspace_id in ids
     )
 
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
+
+
+def verify_password(workspace_id: str, password: str) -> bool:
+
+    workspace = workspace_table.get_workspace(workspace_id)
+
+    if not workspace:
+        return False
+
+    print(workspace.password_hash)
+
+    return check_password_hash(
+        workspace.password_hash,
+        password
+    )
+
 
 # ==================================================
 # LOGIN ROUTE
@@ -110,12 +130,17 @@ def login():
 
     workspaces = workspace_table.get_all()
     workspaces = [workspace.id for workspace in workspaces]
+    password = request.form.get('password')
 
     if request.method == 'POST':
 
         workspace_id = request.form.get('workspace_id')
 
+
         if workspace_id not in workspaces:
+            abort(403)
+
+        if not verify_password(workspace_id, password):
             abort(403)
 
         session.clear()
