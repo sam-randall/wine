@@ -15,6 +15,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import math
 from dotenv import load_dotenv
+from database import Database
 
 load_dotenv()
 
@@ -44,9 +45,6 @@ def sql_literal(value):
 
 DEFAULT_DB = str(Path(__file__).with_name('winery_demo.sqlite'))
 
-
-def get_action(tool_name: str):
-    return TOOL_NAME_TO_FUNCTION[tool_name]
 
 
 def answer_query(question: str, 

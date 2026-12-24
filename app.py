@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import sqlite3
 from contextlib import closing
+from tools import TOOL_NAME_TO_FUNCTION
 from typing import Dict, List, Tuple
 from dataclasses import asdict
 from pathlib import Path
@@ -152,11 +153,6 @@ def classify_conversation_state(messages, user_query):
 def classify_intent(user_query):
     pass
 
-TOOL_NAME_TO_FUNCTION = {
-    LOG_INFORMATION_TOOL['name'] : customer_database.log,
-    RETRIEVE_INFORMATION_TOOL['name']: customer_database.retrieve,
-    WINE_FACT_TOOL['name']: wine_database.get
-}
 
 def respond_to_user_query(
     user_query: str,
