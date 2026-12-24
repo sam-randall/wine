@@ -72,6 +72,11 @@ class CustomerDatabase:
                     first_name TEXT,
                     last_name TEXT,
                     information TEXT NOT NULL
+
+                    FOREIGN KEY (workspace_id),
+                        REFERENCES Workspace(id)
+                        ON DELETE CASCADE
+                        ON UPDATE CASCADE
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_last_name
