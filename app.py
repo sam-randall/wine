@@ -10,7 +10,7 @@ from typing import Dict, List, Tuple
 from dataclasses import asdict
 from pathlib import Path
 from datetime import timedelta
-from database import Database
+from database import Database, database
 from flask import (
     Flask,
     jsonify,
@@ -32,8 +32,6 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / '.env')
 
 app = Flask(__name__)
-
-database = Database()
 
 # ==================================================
 # AUTHENTICATION CONFIGURATION

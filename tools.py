@@ -1,4 +1,6 @@
 
+
+
 LOG_INFORMATION_TOOL = {
             'type': 'function', 'name': 'log_information_for_customer',
             'description': 'Log information for the customer.',
@@ -54,9 +56,8 @@ TOOLS = [
 
 
 TOOL_NAME_TO_FUNCTION = {
-    LOG_INFORMATION_TOOL['name'] : customer_database.log,
-    RETRIEVE_INFORMATION_TOOL['name']: customer_database.retrieve,
-    WINE_FACT_TOOL['name']: wine_database.get
+    LOG_INFORMATION_TOOL['name'] : database.log_event,
+    RETRIEVE_INFORMATION_TOOL['name']: database.retrieve_events,
 }
 
 def get_action(tool_name: str):

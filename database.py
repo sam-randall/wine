@@ -663,3 +663,5 @@ class Database:
             session.commit()
 
             return len(messages)
+
+database = Database()
