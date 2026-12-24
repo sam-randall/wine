@@ -392,8 +392,9 @@ def add_workspace():
         }), 400
 
     workspace_id = workspace_id.strip()
+    password = "password"
 
-    ws = Workspace(None, workspace_id, None)
+    ws = Workspace(None, generate_password_hash(password), workspace_id, None)
     workspace_table.insert(ws)
 
     return jsonify({
