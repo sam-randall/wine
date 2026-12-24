@@ -42,12 +42,6 @@ keys = set()
 for ws in workspaces:
     keys.add(ws.workspace_id)
 
-
-for key in keys:
-    password_hash = generate_password_hash("password")
-    ws = Workspace("no name", password_hash, key, {})
-    workspace_table.insert(ws)
-
 for customer in workspaces:
     guest = GuestDBModel(
         first_name=customer.first_name,
@@ -385,16 +379,15 @@ from flask import request, jsonify
 def add_workspace():
     data = request.get_json(silent=True) or {}
     workspace_id = data.get('workspace_id')
-
+    password = data.get("password")
     if not isinstance(workspace_id, str) or not workspace_id.strip():
         return jsonify({
             'error': 'workspace_id must be a non-empty string'
         }), 400
 
     workspace_id = workspace_id.strip()
-    password = "password"
 
-    ws = Workspace(None, generate_password_hash(password), workspace_id, None)
+    ws = Workspace(company_name = 'None', password_hash = generate_password_hash(password), id = workspace_id, information = {})
     workspace_table.insert(ws)
 
     return jsonify({
