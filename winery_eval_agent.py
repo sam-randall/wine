@@ -9,7 +9,7 @@ For write scenarios, use a fresh DB copy and allow_writes=True.
 """
 import json
 import os
-from typing import List, Tuple
+from typing import List, Tuple, Dict, Callable
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,12 +19,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from openai import OpenAI
-from database import CustomerDatabase, WineDatabase, LoggedEvent, MessagesDatabase, WorkspaceTable
-
-
-customer_database = CustomerDatabase()
-messages_database = MessagesDatabase()
-wine_database = WineDatabase('')
 
 def sql_literal(value):
     if value is None:
@@ -50,64 +44,6 @@ def sql_literal(value):
 
 DEFAULT_DB = str(Path(__file__).with_name('winery_demo.sqlite'))
 
-LOG_INFORMATION_TOOL = {
-            'type': 'function', 'name': 'log_information_for_customer',
-            'description': 'Log information for the customer.',
-            'parameters': {
-                'type': 'object',
-                'properties': {
-                    'first_name': {'type': 'string', 'description': 'First Name of Customer'}, 
-                    'last_name': {'type': 'string', 'description': 'Last Name of Customer (after the honorific -- e.g Mr. Mrs., Dr.)'},
-                    'information': {
-                        'type': 'object',
-                        'description': 'Dictionary of customer information to log',
-                        'additionalProperties': True
-                    }
-                },
-                'additionalProperties': False,
-                'required': ["first_name", "last_name", "information"]
-            },
-            'strict': False,
-    }
-
-RETRIEVE_INFORMATION_TOOL = {
-        'type': 'function', 'name': 'retrieve_information_for_customer',
-        'description': 'Retrieve information for the customer.',
-        'parameters': {
-            'type': 'object',
-            'properties': {
-                'first_name': {'type': 'string', 'description': 'First Name of Customer'}, 
-                'last_name': {'type': 'string', 'description': 'Last Name of Customer (after the honorific -- e.g Mr. Mrs., Dr.)'},
-            },
-            'additionalProperties': False,
-            'required': ["first_name", "last_name"]
-        },
-        'strict': True,
-    }
-
-WINE_FACT_TOOL = {
-    'type': 'function', 'name': 'get_wine_facts',
-    'description': 'Get information on wine.',
-    'parameters': {
-        'type': 'object',
-        'properties': {
-            'wine_name': {'type': 'string', 'description': 'Name of Wine'}
-        },
-        'additionalProperties': False,
-        'required': ["wine_name"]
-    },
-    'strict': True,
-}
-
-TOOLS = [
-    LOG_INFORMATION_TOOL, RETRIEVE_INFORMATION_TOOL, WINE_FACT_TOOL
-]
-
-TOOL_NAME_TO_FUNCTION = {
-    LOG_INFORMATION_TOOL['name'] : customer_database.log,
-    RETRIEVE_INFORMATION_TOOL['name']: customer_database.retrieve,
-    WINE_FACT_TOOL['name']: wine_database.get
-}
 
 def get_action(tool_name: str):
     return TOOL_NAME_TO_FUNCTION[tool_name]
@@ -115,7 +51,9 @@ def get_action(tool_name: str):
 
 def answer_query(question: str, 
                  workspace_id: str,
-                 *, db_path: str = DEFAULT_DB,
+                 tool_names_to_functions: Dict[str, Callable],
+                 database: Database,
+                 db_path: str = DEFAULT_DB,
                  model: str = 'gpt-5.1', allow_writes: bool = False,
                  today: str | None = None, max_steps: int = 12) -> dict:
     """Run one question end-to-end and return answer, SQL trace, and errors.
@@ -136,7 +74,7 @@ def answer_query(question: str,
 
     trace = []
     last_k_messages = 10
-    messages = messages_database.retrieve(workspace_id=workspace_id)[-last_k_messages:]
+    messages = data
     guests = customer_database.retrieve(workspace_id=workspace_id, first_name='', last_name='')
 
     messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nUser Query: {question}'}]

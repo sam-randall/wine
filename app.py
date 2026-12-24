@@ -152,6 +152,12 @@ def classify_conversation_state(messages, user_query):
 def classify_intent(user_query):
     pass
 
+TOOL_NAME_TO_FUNCTION = {
+    LOG_INFORMATION_TOOL['name'] : customer_database.log,
+    RETRIEVE_INFORMATION_TOOL['name']: customer_database.retrieve,
+    WINE_FACT_TOOL['name']: wine_database.get
+}
+
 def respond_to_user_query(
     user_query: str,
     workspace_id: str
@@ -168,6 +174,8 @@ def respond_to_user_query(
     result = answer_query(
         question=user_query,
         workspace_id=workspace_id,
+        tool_names_to_functions=TOOL_NAME_TO_FUNCTION,
+        database=database,
         db_path=DB_PATH,
         model=os.environ.get("OPENAI_MODEL"),
         allow_writes=True,
