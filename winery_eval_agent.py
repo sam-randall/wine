@@ -8,6 +8,7 @@ Set OPENAI_API_KEY, then:
 For write scenarios, use a fresh DB copy and allow_writes=True.
 """
 import json
+from tools import TOOLS, get_action
 import os
 from typing import List, Tuple, Dict, Callable
 from datetime import datetime
@@ -72,8 +73,8 @@ def answer_query(question: str,
 
     trace = []
     last_k_messages = 10
-    messages = data
-    guests = customer_database.retrieve(workspace_id=workspace_id, first_name='', last_name='')
+    messages = database.get_messages(workspace_id=workspace_id, 10)
+    guests = database.get_guests(workspace_id)
 
     messages += [{'role': 'user', 'content': f'Winery-local date: {today}\nUser Query: {question}'}]
     instructions = (
