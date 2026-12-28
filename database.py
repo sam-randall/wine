@@ -403,6 +403,11 @@ class WorkspaceTable:
             else {}
         )
 
+        SQLModel.metadata.drop_all(
+            self.engine,
+            tables=[Workspace.__table__]
+        )
+
         SQLModel.metadata.create_all(self.engine)
 
     def get_all(self):
