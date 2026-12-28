@@ -134,9 +134,12 @@
 
             <p>Enter your workspace credentials to continue.</p>
 
-            <form method="POST" action="{{ url_for('login') }}">
+            <form method="POST"
+                  action="{{ url_for('login') }}">
 
-                <label for="workspace_id">Workspace Name</label>
+                <label for="workspace_id">
+                    Workspace Name
+                </label>
 
                 <input
                     type="text"
@@ -147,7 +150,9 @@
                     required
                 >
 
-                <label for="password">Password</label>
+                <label for="password">
+                    Password
+                </label>
 
                 <input
                     type="password"
@@ -161,6 +166,7 @@
                 <button id="login-button" type="submit">
                     Continue
                 </button>
+                
 
             </form>
 
@@ -172,128 +178,70 @@
                 Register Workspace
             </button>
 
-            <button type="button"
-                    class="secondary-button"
-                    onclick="toggleChangePassword(true)">
-                Change Password
-            </button>
-
         </div>
 
         <!-- Workspace Registration -->
         <div id="register-section" hidden>
 
-            <p>Create a new workspace to get started.</p>
+    <p>Create a new workspace to get started.</p>
 
-            <form id="register-form">
+    <form id="register-form">
 
-                <label for="new_workspace_id">Workspace Name</label>
+        <label for="new_workspace_id">Workspace Name</label>
 
-                <input
-                    type="text"
-                    id="new_workspace_id"
-                    name="workspace_id"
-                    placeholder="Enter workspace name"
-                    autocomplete="off"
-                    required
-                >
+        <input
+            type="text"
+            id="new_workspace_id"
+            name="workspace_id"
+            placeholder="Enter workspace name"
+            autocomplete="off"
+            required
+        >
 
-                <label for="new_password">Password</label>
+        <label for="new_email">Email Address</label>
 
-                <input
-                    type="password"
-                    id="new_password"
-                    name="password"
-                    placeholder="Create a password"
-                    autocomplete="new-password"
-                    required
-                >
+        <input
+            type="email"
+            id="new_email"
+            name="email"
+            placeholder="Enter your email address"
+            autocomplete="email"
+            required
+        >
 
-                <label for="confirm_password">Confirm Password</label>
+        <label for="new_password">Password</label>
 
-                <input
-                    type="password"
-                    id="confirm_password"
-                    name="confirm_password"
-                    placeholder="Confirm your password"
-                    autocomplete="new-password"
-                    required
-                >
+        <input
+            type="password"
+            id="new_password"
+            name="password"
+            placeholder="Create a password"
+            autocomplete="new-password"
+            required
+        >
 
-                <button id="register-button" type="submit">
-                    Create Workspace
-                </button>
+        <label for="confirm_password">Confirm Password</label>
 
-            </form>
+        <input
+            type="password"
+            id="confirm_password"
+            name="confirm_password"
+            placeholder="Confirm your password"
+            autocomplete="new-password"
+            required
+        >
+
+        <button id="register-button" type="submit">
+            Create Workspace
+        </button>
+
+    </form>
+
+
 
             <button type="button"
                     class="secondary-button"
                     onclick="toggleRegistration(false)">
-                Back to Login
-            </button>
-
-        </div>
-
-        <!-- Change Password -->
-        <div id="change-password-section" hidden>
-
-            <p>Enter your current password and choose a new password.</p>
-
-            <form id="change-password-form">
-
-                <label for="change_workspace_id">Workspace Name</label>
-
-                <input
-                    type="text"
-                    id="change_workspace_id"
-                    name="workspace_id"
-                    placeholder="Enter workspace name"
-                    autocomplete="username"
-                    required
-                >
-
-                <label for="old_password">Current Password</label>
-
-                <input
-                    type="password"
-                    id="old_password"
-                    name="old_password"
-                    placeholder="Enter current password"
-                    autocomplete="current-password"
-                    required
-                >
-
-                <label for="change_new_password">New Password</label>
-
-                <input
-                    type="password"
-                    id="change_new_password"
-                    name="new_password"
-                    placeholder="Enter new password"
-                    autocomplete="new-password"
-                    required
-                >
-
-                <label for="confirm_new_password">Confirm New Password</label>
-
-                <input
-                    type="password"
-                    id="confirm_new_password"
-                    name="confirm_new_password"
-                    placeholder="Confirm new password"
-                    autocomplete="new-password"
-                    required
-                >
-
-                <button id="change-password-button" type="submit">
-                    Update Password
-                </button>
-
-            </form>
-
-            <button type="button"
-                    class="secondary-button"
-                    onclick="toggleChangePassword(false)">
                 Back to Login
             </button>
 
@@ -311,51 +259,21 @@
     <script>
         const loginSection = document.getElementById('login-section');
         const registerSection = document.getElementById('register-section');
-        const changePasswordSection = document.getElementById('change-password-section');
-
         const registerForm = document.getElementById('register-form');
         const registerButton = document.getElementById('register-button');
-
         const workspaceInput = document.getElementById('new_workspace_id');
         const newPassword = document.getElementById('new_password');
+        const newEmail = document.getElementById('new_email')
         const confirmPassword = document.getElementById('confirm_password');
-
-        const changePasswordForm = document.getElementById('change-password-form');
-        const changePasswordButton = document.getElementById('change-password-button');
-
-        const changeWorkspaceInput = document.getElementById('change_workspace_id');
-        const oldPassword = document.getElementById('old_password');
-        const changeNewPassword = document.getElementById('change_new_password');
-        const confirmNewPassword = document.getElementById('confirm_new_password');
-
         const message = document.getElementById('message');
 
-        function showView(view) {
-            loginSection.hidden = view !== 'login';
-            registerSection.hidden = view !== 'register';
-            changePasswordSection.hidden = view !== 'change-password';
-            message.hidden = true;
-        }
-
         function toggleRegistration(showRegistration) {
-            showView(showRegistration ? 'register' : 'login');
+            loginSection.hidden = showRegistration;
+            registerSection.hidden = !showRegistration;
+            message.hidden = true;
 
             if (showRegistration) {
                 workspaceInput.focus();
-            }
-        }
-
-        function toggleChangePassword(showChangePassword) {
-            showView(showChangePassword ? 'change-password' : 'login');
-
-            if (showChangePassword) {
-                // Pre-fill workspace ID if already entered on login
-                changeWorkspaceInput.value =
-                    document.getElementById('workspace_id').value.trim();
-
-                changeWorkspaceInput.focus();
-            } else {
-                changePasswordForm.reset();
             }
         }
 
@@ -365,13 +283,13 @@
             message.hidden = false;
         }
 
-        // Register Workspace
         registerForm.addEventListener('submit', async (event) => {
             event.preventDefault();
 
             const workspace_id = workspaceInput.value.trim();
             const password = newPassword.value;
             const confirm_password = confirmPassword.value;
+            const email = newEmail.value;
 
             if (!workspace_id) {
                 showMessage('Please enter a workspace name.', 'error');
@@ -400,7 +318,8 @@
                     },
                     body: JSON.stringify({
                         workspace_id: workspace_id,
-                        password: password
+                        password: password,
+                        email: email
                     })
                 });
 
@@ -418,7 +337,7 @@
                 document.getElementById('password').value = '';
 
                 registerForm.reset();
-                showView('login');
+                toggleRegistration(false);
 
                 showMessage(
                     `Workspace "${data.workspace_id || workspace_id}" created successfully. You can now log in.`,
@@ -431,75 +350,7 @@
             } finally {
                 registerButton.disabled = false;
                 registerButton.textContent = 'Create Workspace';
-            }
-        });
-
-        // Change Password
-        changePasswordForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-
-            const workspace_id = changeWorkspaceInput.value.trim();
-            const old_password = oldPassword.value;
-            const new_password = changeNewPassword.value;
-            const confirm_password = confirmNewPassword.value;
-
-            if (!workspace_id) {
-                showMessage('Please enter a workspace name.', 'error');
-                return;
-            }
-
-            if (new_password !== confirm_password) {
-                showMessage('New passwords do not match.', 'error');
-                return;
-            }
-
-            if (new_password === old_password) {
-                showMessage('New password must be different from the current password.', 'error');
-                return;
-            }
-
-            changePasswordButton.disabled = true;
-            changePasswordButton.textContent = 'Updating Password...';
-            message.hidden = true;
-
-            try {
-                const response = await fetch('/api/change-password', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        workspace_id: workspace_id,
-                        old_password: old_password,
-                        new_password: new_password
-                    })
-                });
-
-                const data = await response.json().catch(() => ({}));
-
-                if (!response.ok) {
-                    throw new Error(
-                        data.error || 'Failed to change password.'
-                    );
-                }
-
-                changePasswordForm.reset();
-                showView('login');
-
-                document.getElementById('workspace_id').value = workspace_id;
-                document.getElementById('password').value = '';
-
-                showMessage(
-                    'Password changed successfully. You can now log in with your new password.',
-                    'success'
-                );
-
-            } catch (error) {
-                showMessage(error.message, 'error');
-
-            } finally {
-                changePasswordButton.disabled = false;
-                changePasswordButton.textContent = 'Update Password';
+            
             }
         });
     </script>
