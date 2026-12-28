@@ -96,12 +96,6 @@ def is_workspace_authenticated(workspace_id: str) -> bool:
         and workspace_id in ids
     )
 
-from werkzeug.security import (
-    generate_password_hash,
-    check_password_hash
-)
-
-
 def verify_password(workspace_id: str, password: str) -> bool:
 
     workspace = workspace_table.get_workspace(workspace_id)
@@ -374,6 +368,55 @@ def get_workspaces():
 
 
 from flask import request, jsonify
+
+from werkzeug.security import check_password_hash, generate_password_hash
+
+@app.post('/api/change-password')
+def change_password():
+    data = request.get_json(silent=True) or {}
+
+    workspace_id = data.get('workspace_id')
+    new_password = data.get('new_password')
+    old_password = data.get('old_password')
+
+    if not isinstance(workspace_id, str) or not workspace_id.strip():
+        return jsonify({
+            'error': 'workspace_id must be a non-empty string'
+        }), 400
+
+    if not isinstance(old_password, str) or not old_password:
+        return jsonify({
+            'error': 'old_password must be a non-empty string'
+        }), 400
+
+    if not isinstance(new_password, str) or not new_password:
+        return jsonify({
+            'error': 'new_password must be a non-empty string'
+        }), 400
+
+    # Retrieve workspace
+    workspace = workspace_table.get_workspace(workspace_id.strip())
+
+    if not workspace:
+        return jsonify({
+            'error': 'Workspace not found'
+        }), 404
+
+    # Verify old password
+    if not check_password_hash(workspace['password'], old_password):
+        return jsonify({
+            'error': 'Incorrect old password'
+        }), 401
+
+    # Update password
+    hashed_password = generate_password_hash(new_password)
+
+    workspace_table.update_workspace_password(workspace_id.strip(), hashed_password)
+
+    return jsonify({
+        'success': True,
+        'message': 'Password changed successfully'
+    }), 200
 
 @app.post('/api/workspaces')
 def add_workspace():
