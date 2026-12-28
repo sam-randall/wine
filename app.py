@@ -19,6 +19,7 @@ from flask import (
     redirect,
     url_for,
     abort,
+    flash
 )
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -125,10 +126,13 @@ def login():
 
 
         if workspace_id not in workspaces:
-            abort(403)
+            print("workspace not existent")
+            flash('Workspace not existent', 'error')
+            return redirect(url_for('login'))
 
         if not verify_password(workspace_id, password):
-            abort(403)
+            flash('Incorrect password. Please try again.', 'error')
+            return redirect(url_for('login'))
 
         session.clear()
         session.permanent = True
