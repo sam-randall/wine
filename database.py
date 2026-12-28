@@ -386,6 +386,7 @@ class Workspace(SQLModel, table=True):
 
     id: str = Field(primary_key=True)
     company_name: str
+    email: str
     password_hash: str
     information: Dict[str, Any] = Field(default_factory=dict, sa_type=JSON)
 

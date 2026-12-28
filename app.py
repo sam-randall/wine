@@ -422,6 +422,7 @@ def change_password():
 def add_workspace():
     data = request.get_json(silent=True) or {}
     workspace_id = data.get('workspace_id')
+    email = data.get('email')
     password = data.get("password")
     if not isinstance(workspace_id, str) or not workspace_id.strip():
         return jsonify({
@@ -430,7 +431,7 @@ def add_workspace():
 
     workspace_id = workspace_id.strip()
 
-    ws = Workspace(company_name = 'None', password_hash = generate_password_hash(password), id = workspace_id, information = {})
+    ws = Workspace(company_name = 'None', email = email, password_hash = generate_password_hash(password), id = workspace_id, information = {})
     workspace_table.insert(ws)
 
     return jsonify({
