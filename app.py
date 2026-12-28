@@ -403,7 +403,7 @@ def change_password():
         }), 404
 
     # Verify old password
-    if not check_password_hash(workspace['password'], old_password):
+    if not check_password_hash(workspace.password_hash, old_password):
         return jsonify({
             'error': 'Incorrect old password'
         }), 401

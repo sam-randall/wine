@@ -426,19 +426,19 @@ class WorkspaceTable:
         with Session(self.engine) as session:
             return session.get(Workspace, workspace_id)
 
-def update_workspace_password(self, workspace_id: str, new_password: str):
-    with Session(self.engine) as session:
-        workspace = session.get(Workspace, workspace_id)
+    def update_workspace_password(self, workspace_id: str, new_password: str):
+        with Session(self.engine) as session:
+            workspace = session.get(Workspace, workspace_id)
 
-        if not workspace:
-            return False
+            if not workspace:
+                return False
 
-        workspace.password_hash = new_password
+            workspace.password_hash = new_password
 
-        session.add(workspace)
-        session.commit()
+            session.add(workspace)
+            session.commit()
 
-        return True
+            return True
     
 
 @dataclass
